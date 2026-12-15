@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace YcSdk\Codegen\Tests;
 
 use Google\Protobuf\Internal\FileDescriptorSet;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use YcSdk\Codegen\ClassMap;
+use YcSdk\Codegen\GeneratorException;
 use YcSdk\Codegen\Index;
 use YcSdk\Codegen\Model\Client;
 use YcSdk\Codegen\Model\Kind;
 use YcSdk\Codegen\Model\Method;
 use YcSdk\Codegen\Model\OneofGroup;
+use YcSdk\Codegen\Model\Paging;
 use YcSdk\Codegen\Model\Param;
 use YcSdk\Codegen\ServiceModeler;
 
@@ -152,5 +155,72 @@ final class ServiceModelerTest extends TestCase
     public function testAccessorSuffix(): void
     {
         self::assertSame('PostgresqlConfig11', ServiceModeler::accessorSuffix('postgresql_config_11'));
+        self::assertSame('AB', ServiceModeler::accessorSuffix('a__b'));
+        self::assertSame('Config11X', ServiceModeler::accessorSuffix('config_11_x'));
+        self::assertSame('A1B', ServiceModeler::accessorSuffix('a1b'));
+    }
+
+    public function testPaginate(): void
+    {
+        $widget = null;
+        foreach (self::clients() as $c) {
+            if ($c->className === 'WidgetClient') {
+                $widget = $c;
+            }
+        }
+        self::assertNotNull($widget);
+        $names = array_map(static fn(Method $m) => $m->name, $widget->methods);
+        $i = array_search('list', $names, true);
+        self::assertSame('listAll', $names[$i + 1]);
+        self::assertSame('resolveId', $names[$i + 2]);
+
+        $all = self::method('WidgetClient', 'listAll');
+        self::assertSame([Kind::Paginate, 'List'], [$all->kind, $all->rpc]);
+        self::assertSame(['folderId', 'pageSize', 'filter'], array_map(static fn(Param $p) => $p->name, $all->params));
+        self::assertEquals(new Paging('getWidgets', self::NS . 'Widget'), $all->paging);
+        self::assertSame('Lazily iterates over all items of {@see self::list()}, requesting pages on demand.', $all->doc);
+
+        $resolve = self::method('WidgetClient', 'resolveId');
+        self::assertSame(Kind::ResolveId, $resolve->kind);
+        self::assertSame(['folderId', 'name'], array_map(static fn(Param $p) => $p->name, $resolve->params));
+        $name = self::param($resolve, 'name');
+        self::assertSame(['string', true, null, 'Resource name.'], [$name->nativeType, $name->required, $name->setter, $name->doc]);
+        self::assertEquals(new Paging('getWidgets', self::NS . 'Widget'), $resolve->paging);
+        self::assertSame('Returns the ID of the resource with the given name, found via {@see self::list()}.', $resolve->doc);
+
+        $cases = array_map(static fn(Method $m) => $m->name, self::clients()[1]->methods);
+        foreach (['twoListsAll', 'mapItemsAll', 'noTokenAll', 'streamedAll', 'resolveId'] as $n) {
+            self::assertNotContains($n, $cases);
+        }
+        self::assertContains('listAll', $cases);
+        self::assertSame(
+            1,
+            array_count_values($widget->requestProtos)['yandex.cloud.sample.v1.ListWidgetsRequest'],
+        );
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function badFixtures(): iterable
+    {
+        yield 'name in List request' => ['name_in_list', 'ListXRequest'];
+        yield 'method collision' => ['method_collision', 'listAll'];
+        yield 'this field' => ['this_field', 'this'];
+        yield 'operation type missing' => ['op_type_missing', 'Nope'];
+    }
+
+    #[DataProvider('badFixtures')]
+    public function testBadFixtures(string $fixture, string $needle): void
+    {
+        $root = Fixture::root() . '/tools/codegen/fixtures/bad/' . $fixture;
+        $dirs = ClassMapTest::dirs();
+        $dirs[0] = Fixture::phpOut($root);
+        $modeler = new ServiceModeler(new Index(Fixture::compile($root)), ClassMap::scan($dirs));
+        try {
+            $modeler->clients('yandex/cloud/bad/v1/bad.proto');
+            self::fail('GeneratorException expected');
+        } catch (GeneratorException $e) {
+            self::assertStringContainsString($needle, $e->getMessage());
+            self::assertStringContainsString('yandex/cloud/bad/v1/bad.proto', $e->getMessage());
+        }
     }
 }

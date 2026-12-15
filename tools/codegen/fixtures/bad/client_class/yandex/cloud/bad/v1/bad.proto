@@ -1,0 +1,6 @@
+syntax = "proto3";
+package yandex.cloud.bad.v1;
+
+message ThingClient { string id = 1; }
+message GetThingRequest { string id = 1; }
+service ThingService { rpc Get (GetThingRequest) returns (ThingClient); }

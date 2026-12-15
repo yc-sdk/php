@@ -4,12 +4,14 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/wrappers.proto";
 import "yandex/cloud/api/operation.proto";
 import "yandex/cloud/operation/operation.proto";
+import "yandex/cloud/iam/v1/key.proto";
 import "yandex/cloud/validation.proto";
 
 message Widget {
   string id = 1;
   string name = 2;
   Part part = 3;
+  yandex.cloud.iam.v1.Key key = 4;
   enum Color { COLOR_UNSPECIFIED = 0; RED = 1; }
 }
 message Part {

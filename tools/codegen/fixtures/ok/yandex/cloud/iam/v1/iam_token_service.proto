@@ -1,0 +1,8 @@
+syntax = "proto3";
+package yandex.cloud.iam.v1;
+import "yandex/cloud/validation.proto";
+
+service IamTokenService { rpc Create (CreateIamTokenRequest) returns (CreateIamTokenResponse); }
+
+message CreateIamTokenRequest { string yandex_passport_oauth_token = 1; }
+message CreateIamTokenResponse { string iam_token = 1; }

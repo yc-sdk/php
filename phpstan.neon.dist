@@ -5,3 +5,4 @@ parameters:
         - tests
         - tools/codegen/src
         - tools/codegen/tests
+        - tools/codegen/generate.php

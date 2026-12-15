@@ -1,0 +1,5 @@
+syntax = "proto3";
+package yandex.cloud.operation;
+import "yandex/cloud/bad/v1/y.proto";
+
+message X { yandex.cloud.bad.v1.Y y = 1; }

@@ -1,0 +1,4 @@
+syntax = "proto3";
+package yandex.cloud.bad.other;
+
+message B { string id = 1; }

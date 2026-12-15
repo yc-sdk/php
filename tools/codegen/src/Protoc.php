@@ -125,6 +125,21 @@ final class Protoc
         }
     }
 
+    /** @param list<string> $files */
+    public function phpOut(FileDescriptorSet $set, array $files, string $outDir): void
+    {
+        $in = tempnam(sys_get_temp_dir(), 'ycds');
+        if ($in === false) {
+            throw new GeneratorException('Cannot create temp file');
+        }
+        try {
+            file_put_contents($in, $set->serializeToString());
+            $this->run(["--descriptor_set_in=$in", "--php_out=$outDir", ...$files]);
+        } finally {
+            @unlink($in);
+        }
+    }
+
     /** @param list<string> $cmd */
     private static function exec(array $cmd): void
     {

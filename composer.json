@@ -1,0 +1,34 @@
+{
+    "name": "yc-sdk/yc-sdk",
+    "description": "Evergreen Yandex Cloud SDK for PHP, generated from yandex-cloud/cloudapi",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["yandex-cloud", "yandex", "cloud", "sdk", "grpc"],
+    "homepage": "https://github.com/yc-sdk/php",
+    "support": {
+        "issues": "https://github.com/yc-sdk/php/issues",
+        "source": "https://github.com/yc-sdk/php"
+    },
+    "require": {
+        "php": "^8.3",
+        "php-64bit": "*",
+        "ext-grpc": "*"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3",
+        "phpstan/phpstan": "^2",
+        "phpunit/phpunit": "^12"
+    },
+    "autoload-dev": {
+        "psr-4": { "YcSdk\\Tests\\": "tests/" }
+    },
+    "config": {
+        "platform": { "php": "8.3.0" },
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": ["php-cs-fixer fix --dry-run --diff", "phpstan analyse"],
+        "fix": "php-cs-fixer fix"
+    }
+}

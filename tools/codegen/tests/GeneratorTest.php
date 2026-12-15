@@ -126,6 +126,25 @@ final class GeneratorTest extends TestCase
         }
     }
 
+    public function testStagingFailureLeavesOutputUntouched(): void
+    {
+        $parent = $this->tmpDir();
+        $out = "$parent/generated";
+        mkdir($out);
+        file_put_contents("$out/marker", 'x');
+        [$g] = $this->generator('ok', $out);
+        chmod($parent, 0555);
+
+        try {
+            $g->run();
+            self::fail('expected GeneratorException');
+        } catch (GeneratorException) {
+            self::assertSame(['marker' => 'x'], self::snapshot($out));
+        } finally {
+            chmod($parent, 0755);
+        }
+    }
+
     public function testSrcCollision(): void
     {
         $src = $this->tmpDir();

@@ -25,7 +25,7 @@ final class Generator
     {
         Options::assertPureProtobuf();
         $tmp = sys_get_temp_dir() . '/ycgen' . bin2hex(random_bytes(8));
-        mkdir($tmp);
+        self::mkdir($tmp);
         try {
             // cloudapi/ also holds third_party/: only yandex/** are ours
             $targets = array_values(array_filter(Protoc::targets($this->protoRoot), static fn(string $f): bool => str_starts_with($f, 'yandex/')));
@@ -57,7 +57,7 @@ final class Generator
         $core = array_values(array_filter($targets, Layout::isCore(...)));
         $areas = array_values(array_diff($targets, $core));
         foreach (['core' => $core, 'areas' => $areas] as $dir => $files) {
-            mkdir("$tmp/$dir");
+            self::mkdir("$tmp/$dir");
             if ($files !== []) {
                 $this->protoc->phpOut($set, $files, "$tmp/$dir");
             }
@@ -84,10 +84,10 @@ final class Generator
                 $rel = str_replace('\\', '/', ltrim($client->namespace, '\\')) . '/' . $client->className;
                 self::claim($names, substr($rel, strlen('YcSdk/')), $root);
                 $dir = "$tmp/$root/" . dirname($rel);
-                if (!is_dir($dir) && !mkdir($dir, 0777, true)) {
-                    throw new GeneratorException("Cannot create $dir");
+                self::mkdir($dir);
+                if (file_put_contents("$tmp/$root/$rel.php", ClientEmitter::emit($client, $tables->table($client->requestProtos))) === false) {
+                    throw new GeneratorException("Cannot write $tmp/$root/$rel.php");
                 }
-                file_put_contents("$tmp/$root/$rel.php", ClientEmitter::emit($client, $tables->table($client->requestProtos)));
                 $n++;
             }
         }
@@ -142,13 +142,35 @@ final class Generator
         }
     }
 
+    /** Stage next to outDir (same filesystem), then swap with rename(): outDir is never half-written. */
     private function replace(string $tmp, string $areasPhp): void
     {
-        self::rmrf($this->outDir);
-        foreach (['core', 'areas'] as $root) {
-            self::copy("$tmp/$root/YcSdk", "{$this->outDir}/$root");
+        $out = rtrim($this->outDir, '/');
+        $suffix = bin2hex(random_bytes(6));
+        $staged = dirname($out) . "/.generated.new-$suffix";
+        $aside = dirname($out) . "/.generated.old-$suffix";
+        try {
+            self::mkdir($staged);
+            foreach (['core', 'areas'] as $root) {
+                self::copy("$tmp/$root/YcSdk", "$staged/$root");
+            }
+            if (file_put_contents("$staged/areas.php", $areasPhp) === false) {
+                throw new GeneratorException("Cannot write $staged/areas.php");
+            }
+            $hadOld = file_exists($out);
+            if ($hadOld && !rename($out, $aside)) {
+                throw new GeneratorException("Cannot move $out aside");
+            }
+            if (!rename($staged, $out)) {
+                if ($hadOld) {
+                    rename($aside, $out);
+                }
+                throw new GeneratorException("Cannot move $staged to $out");
+            }
+        } finally {
+            self::rmrf($staged);
+            self::rmrf($aside);
         }
-        file_put_contents("{$this->outDir}/areas.php", $areasPhp);
     }
 
     /** Every Google metadata class referenced by generated files must come from google/protobuf or google/common-protos. */
@@ -191,12 +213,18 @@ final class Generator
         return $n;
     }
 
+    private static function mkdir(string $dir): void
+    {
+        if (!is_dir($dir) && !@mkdir($dir, 0777, true) && !is_dir($dir)) {
+            throw new GeneratorException("Cannot create $dir");
+        }
+    }
+
     // copy, not rename: the temp dir may be on another filesystem
     private static function copy(string $from, string $to): void
     {
+        self::mkdir($to);
         if (!is_dir($from)) {
-            mkdir($to, 0777, true);
-
             return;
         }
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($from, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST) as $f) {
@@ -205,16 +233,10 @@ final class Generator
             }
             $dest = $to . '/' . substr($f->getPathname(), strlen($from) + 1);
             if ($f->isDir()) {
-                mkdir($dest, 0777, true);
-            } else {
-                if (!is_dir(dirname($dest))) {
-                    mkdir(dirname($dest), 0777, true);
-                }
-                copy($f->getPathname(), $dest);
+                self::mkdir($dest);
+            } elseif (!@copy($f->getPathname(), $dest)) {
+                throw new GeneratorException("Cannot copy {$f->getPathname()} to $dest");
             }
-        }
-        if (!is_dir($to)) {
-            mkdir($to, 0777, true);
         }
     }
 
@@ -225,9 +247,14 @@ final class Generator
         }
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST) as $f) {
             if ($f instanceof \SplFileInfo) {
-                $f->isDir() && !$f->isLink() ? rmdir($f->getPathname()) : unlink($f->getPathname());
+                $ok = $f->isDir() && !$f->isLink() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+                if (!$ok) {
+                    throw new GeneratorException("Cannot delete {$f->getPathname()}");
+                }
             }
         }
-        rmdir($dir);
+        if (!@rmdir($dir)) {
+            throw new GeneratorException("Cannot delete $dir");
+        }
     }
 }

@@ -108,7 +108,7 @@ final class ServiceModeler
         }
         $items = [];
         foreach ($response->getField() as $f) {
-            if ($f->getLabel() === 3 && $f->getType() === self::TYPE_MESSAGE && $this->mapEntry($responseName, $response, $f) === null) {
+            if ($f->getLabel() === 3 && $f->getType() === self::TYPE_MESSAGE && self::mapEntry($this->index, $responseName, $response, $f) === null) {
                 $items[] = $f;
             }
         }
@@ -317,7 +317,7 @@ final class ServiceModeler
         $i = 0;
         $seen = [];
         foreach ($msg->getField() as $f) {
-            $real = $f->hasOneofIndex() && !$f->getProto3Optional();
+            $real = self::isRealOneof($f);
             $param = $this->param($request, $msg, $i, $f, !$real && Options::isRequired($f));
             $key = strtolower($param->name);
             if (isset($seen[$key])) {
@@ -355,7 +355,7 @@ final class ServiceModeler
         $docType = null;
         $enumClass = null;
         $setter = 'set' . $suffix;
-        $entry = $this->mapEntry($request, $msg, $f);
+        $entry = self::mapEntry($this->index, $request, $msg, $f);
         if ($entry !== null) {
             $native = 'array';
             $docType = sprintf('array<%s, %s>', $this->elementDoc($entry->getField()[0]), $this->elementDoc($entry->getField()[1]));
@@ -386,7 +386,7 @@ final class ServiceModeler
         );
     }
 
-    private function mapEntry(string $request, DescriptorProto $msg, FieldDescriptorProto $f): ?DescriptorProto
+    public static function mapEntry(Index $index, string $request, DescriptorProto $msg, FieldDescriptorProto $f): ?DescriptorProto
     {
         if ($f->getLabel() !== 3 || $f->getType() !== self::TYPE_MESSAGE) {
             return null;
@@ -395,9 +395,14 @@ final class ServiceModeler
         if (!str_starts_with($type, $request . '.')) {
             return null;
         }
-        $entry = $this->index->message($type);
+        $entry = $index->message($type);
 
         return $entry->getOptions()?->getMapEntry() ? $entry : null;
+    }
+
+    public static function isRealOneof(FieldDescriptorProto $f): bool
+    {
+        return $f->hasOneofIndex() && !$f->getProto3Optional();
     }
 
     /** Native (non-repeated) type of a field: scalar, wrapper scalar, or message class. */

@@ -59,6 +59,12 @@ final class Index
         return $this->messages[$fullName] ?? throw new GeneratorException("Unknown message $fullName");
     }
 
+    /** @return list<string> */
+    public function messageNames(): array
+    {
+        return array_map('strval', array_keys($this->messages));
+    }
+
     public function isEnum(string $fullName): bool
     {
         return isset($this->enums[$fullName]);

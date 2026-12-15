@@ -25,7 +25,10 @@
         "psr-4": { "YcSdk\\": ["src/", "generated/core/", "generated/areas/"] }
     },
     "autoload-dev": {
-        "psr-4": { "YcSdk\\Tests\\": "tests/" }
+        "psr-4": { "YcSdk\\Tests\\": "tests/",
+            "YcSdk\\Codegen\\": "tools/codegen/src/",
+            "YcSdk\\Codegen\\Tests\\": "tools/codegen/tests/"
+        }
     },
     "config": {
         "platform": { "php": "8.3.0" },

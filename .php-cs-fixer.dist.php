@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $finder = (new PhpCsFixer\Finder())
     ->in(__DIR__)
-    ->exclude(['vendor', 'cloudapi', 'docs']);
+    ->exclude(['vendor', 'cloudapi', 'docs', 'generated', 'tools/codegen/.cache']);
 
 return (new PhpCsFixer\Config())
     ->setRiskyAllowed(true)

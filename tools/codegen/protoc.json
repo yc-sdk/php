@@ -1,0 +1,9 @@
+{
+    "version": "37.0",
+    "sha256": {
+        "linux-aarch_64": "65c266336ad9eaa4ba9eea385ba33f226286dedb04f299bc428f359bafa78460",
+        "linux-x86_64": "afa8f4004b4c8f446c03359258f6819d57bf061e6a92d5d52b42949a28c6ba88",
+        "osx-aarch_64": "72926acc267c6da43ae81b8d1ba099c700a6a453d517e44ee12980f05cd59be5",
+        "osx-x86_64": "2ae4e1a0ca71e5739b744671869cce9fde774191d49da2fe88a945c2f8429cea"
+    }
+}

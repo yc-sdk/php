@@ -4,3 +4,4 @@
 .remember/
 /.phpunit.cache/
 /.php-cs-fixer.cache
+/tools/codegen/.cache/

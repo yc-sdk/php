@@ -10,6 +10,7 @@
     <testsuites>
         <testsuite name="all">
             <directory>tests</directory>
+            <directory>tools/codegen/tests</directory>
         </testsuite>
     </testsuites>
 </phpunit>

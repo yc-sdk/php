@@ -112,6 +112,7 @@ final class ClientEmitterTest extends TestCase
             "return \$this->stub->resolveId('List', \$request, \$name, $list::class, $items",
             '     * @param string $name Resource name.',
             '     * @deprecated',
+            '     * Opens /&#42; here.',
         ] as $fragment) {
             self::assertStringContainsString($fragment, $code);
         }

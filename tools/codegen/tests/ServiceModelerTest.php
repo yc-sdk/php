@@ -205,6 +205,7 @@ final class ServiceModelerTest extends TestCase
         yield 'name in List request' => ['name_in_list', 'ListXRequest'];
         yield 'method collision' => ['method_collision', 'listAll'];
         yield 'this field' => ['this_field', 'this'];
+        yield 'parameter collision after Field suffix' => ['param_collision', 'options_field'];
         yield 'operation type missing' => ['op_type_missing', 'Nope'];
     }
 

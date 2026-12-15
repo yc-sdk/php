@@ -36,6 +36,7 @@ service WidgetService {
   rpc Watch (GetWidgetRequest) returns (stream Widget);
   rpc Upload (stream Widget) returns (Widget);
   rpc Chat (stream Widget) returns (stream Widget);
+  // Opens /* here.
   rpc Ping (google.protobuf.Empty) returns (google.protobuf.Empty);
   rpc Old (GetWidgetRequest) returns (Widget) { option deprecated = true; }
 }

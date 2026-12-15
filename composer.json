@@ -12,12 +12,17 @@
     "require": {
         "php": "^8.3",
         "php-64bit": "*",
-        "ext-grpc": "*"
+        "ext-grpc": "*",
+        "google/common-protos": "^4.15",
+        "google/protobuf": "^5.37"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3",
         "phpstan/phpstan": "^2",
         "phpunit/phpunit": "^12"
+    },
+    "autoload": {
+        "psr-4": { "YcSdk\\": ["src/", "generated/core/", "generated/areas/"] }
     },
     "autoload-dev": {
         "psr-4": { "YcSdk\\Tests\\": "tests/" }

@@ -1,0 +1,88 @@
+syntax = "proto3";
+package yandex.cloud.sample.v1;
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
+import "yandex/cloud/api/operation.proto";
+import "yandex/cloud/operation/operation.proto";
+import "yandex/cloud/validation.proto";
+
+message Widget {
+  string id = 1;
+  string name = 2;
+  Part part = 3;
+  enum Color { COLOR_UNSPECIFIED = 0; RED = 1; }
+}
+message Part {
+  string code = 1 [(required) = true];
+  repeated Part children = 2;
+  map<string, Part> named = 3;
+}
+
+// Widget service comment.
+service WidgetService {
+  // Returns a widget.
+  rpc Get (GetWidgetRequest) returns (Widget);
+  rpc List (ListWidgetsRequest) returns (ListWidgetsResponse);
+  rpc Create (CreateWidgetRequest) returns (operation.Operation) {
+    option (api.operation) = { metadata: "CreateWidgetMetadata" response: "Widget" };
+  }
+  rpc Delete (DeleteWidgetRequest) returns (operation.Operation) {
+    option (api.operation) = { metadata: "yandex.cloud.sample.v1.DeleteWidgetMetadata" response: "google.protobuf.Empty" };
+  }
+  rpc Touch (DeleteWidgetRequest) returns (operation.Operation) { option (api.operation) = { response: "Widget" }; }
+  rpc Raw (DeleteWidgetRequest) returns (operation.Operation);
+  rpc Watch (GetWidgetRequest) returns (stream Widget);
+  rpc Upload (stream Widget) returns (Widget);
+  rpc Chat (stream Widget) returns (stream Widget);
+  rpc Ping (google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc Old (GetWidgetRequest) returns (Widget) { option deprecated = true; }
+}
+
+service CasesService {
+  rpc TwoLists (ListWidgetsRequest) returns (TwoListsResponse);
+  rpc MapItems (ListWidgetsRequest) returns (MapItemsResponse);
+  rpc NoToken (ListWidgetsRequest) returns (NoTokenResponse);
+  rpc Streamed (ListWidgetsRequest) returns (stream ListWidgetsResponse);
+  rpc List (PlainListRequest) returns (ListWidgetsResponse);
+}
+
+service Echo {
+  // Has */ and @tag.
+  rpc Say (GetWidgetRequest) returns (Widget);
+}
+
+message GetWidgetRequest {
+  // ID of the widget.
+  string widget_id = 1 [(required) = true];
+  Widget.Color color = 2;
+}
+message ListWidgetsRequest {
+  string folder_id = 1 [(required) = true];
+  int64 page_size = 2;
+  string page_token = 3;
+  string filter = 4;
+}
+message ListWidgetsResponse { repeated Widget widgets = 1; string next_page_token = 2; }
+message PlainListRequest { int64 page_size = 1; string page_token = 2; }
+message TwoListsResponse { repeated Widget a = 1; repeated Widget b = 2; string next_page_token = 3; }
+message MapItemsResponse { map<string, Widget> items = 1; string next_page_token = 2; }
+message NoTokenResponse { repeated Widget widgets = 1; }
+message CreateWidgetRequest {
+  string folder_id = 1 [(required) = true];
+  google.protobuf.Int64Value size = 2;
+  repeated string tags = 3;
+  map<string, string> labels = 4;
+  oneof source {
+    string image_id = 5;
+    Part part = 6 [(required) = true];
+  }
+  string options = 7;
+  string config_11_x = 8;
+  Part main_part = 9 [(required) = true];
+  optional int64 limit = 10;
+  string legacy = 11 [deprecated = true];
+  string request = 12;
+}
+message CreateWidgetMetadata { string widget_id = 1; }
+message DeleteWidgetRequest { string widget_id = 1; }
+message DeleteWidgetMetadata { string widget_id = 1; }

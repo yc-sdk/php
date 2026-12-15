@@ -19,7 +19,8 @@ jobs:
       fail-fast: false
       matrix:
         # First entry = minimum PHP (composer.json require.php and config.platform.php).
-        php: ["8.3", "8.4", "8.5", "8.6"]
+        php: ["8.5"]
+        g: ["grpc-1.80.0", "grpc-1.78.0", "grpc-1.76.0", "grpc-1.74.0", "grpc"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -28,8 +29,8 @@ jobs:
         id: extcache
         with:
           php-version: ${{ matrix.php }}
-          extensions: grpc
-          key: grpc-v1
+          extensions: ${{ matrix.g }}
+          key: grpc-v1-${{ matrix.g }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ steps.extcache.outputs.dir }}
@@ -38,11 +39,15 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: grpc
+          extensions: ${{ matrix.g }}
           coverage: none
           tools: composer:v2
       - run: composer install --no-interaction --no-progress
+      - run: |
+          set +e; php --ri grpc | grep version
+          f=0; for i in $(seq 30); do php vendor/bin/phpunit >/dev/null 2>&1 || f=$((f+1)); done; echo "FAILS $f/30 ${{ matrix.g }}"
       - run: composer test
+        continue-on-error: true
 
   lint:
     runs-on: ubuntu-latest

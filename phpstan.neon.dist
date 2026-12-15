@@ -1,3 +1,6 @@
+includes:
+    - tools/codegen/phpstan-clients.php
+
 parameters:
     level: max
     paths:

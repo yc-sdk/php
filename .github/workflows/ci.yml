@@ -33,7 +33,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tools/codegen/.cache
-          key: protoc-${{ runner.os }}-${{ hashFiles('tools/codegen/protoc.json') }}
+          key: protoc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/codegen/protoc.json') }}
       - run: composer install --no-interaction --no-progress
       - run: composer test
         env:
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tools/codegen/.cache
-          key: protoc-${{ runner.os }}-${{ hashFiles('tools/codegen/protoc.json') }}
+          key: protoc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/codegen/protoc.json') }}
       - run: composer validate --strict
       - run: composer install --no-interaction --no-progress
       - run: composer generate

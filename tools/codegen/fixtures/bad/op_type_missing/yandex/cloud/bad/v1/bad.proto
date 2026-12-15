@@ -1,0 +1,12 @@
+syntax = "proto3";
+package yandex.cloud.bad.v1;
+import "yandex/cloud/api/operation.proto";
+import "yandex/cloud/operation/operation.proto";
+
+service XService {
+  rpc Create (CreateXRequest) returns (operation.Operation) {
+    option (api.operation) = { response: "Nope" };
+  }
+}
+
+message CreateXRequest { string id = 1; }

@@ -1,4 +1,11 @@
+includes:
+    - tools/codegen/phpstan-clients.php
+
 parameters:
     level: max
     paths:
+        - src
         - tests
+        - tools/codegen/src
+        - tools/codegen/tests
+        - tools/codegen/generate.php

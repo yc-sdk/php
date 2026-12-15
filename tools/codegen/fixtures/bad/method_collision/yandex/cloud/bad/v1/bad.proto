@@ -1,0 +1,14 @@
+syntax = "proto3";
+package yandex.cloud.bad.v1;
+
+service XService {
+  rpc List (ListXRequest) returns (ListXResponse);
+  rpc ListAll (ListXRequest) returns (X);
+}
+
+message ListXRequest {
+  int64 page_size = 1;
+  string page_token = 2;
+}
+message ListXResponse { repeated X xs = 1; string next_page_token = 2; }
+message X { string id = 1; string name = 2; }

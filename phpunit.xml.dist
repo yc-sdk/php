@@ -7,9 +7,13 @@
          failOnRisky="true"
          failOnDeprecation="true"
          failOnNotice="true">
+    <php>
+        <ini name="memory_limit" value="2G"/>
+    </php>
     <testsuites>
         <testsuite name="all">
             <directory>tests</directory>
+            <directory>tools/codegen/tests</directory>
         </testsuite>
     </testsuites>
 </phpunit>

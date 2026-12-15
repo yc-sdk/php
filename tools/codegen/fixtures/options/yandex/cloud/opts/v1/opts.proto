@@ -1,0 +1,12 @@
+syntax = "proto3";
+package yandex.cloud.opts.v1;
+import "yandex/cloud/api/operation.proto";
+import "yandex/cloud/operation/operation.proto";
+import "yandex/cloud/validation.proto";
+message Req { string a = 1 [(required) = true]; string b = 2; }
+message Meta { string id = 1; }
+service OptsService {
+  rpc Full (Req) returns (operation.Operation) { option (api.operation) = { metadata: "Meta" response: "Req" }; }
+  rpc NoMeta (Req) returns (operation.Operation) { option (api.operation) = { response: "google.protobuf.Empty" }; }
+  rpc Plain (Req) returns (Req);
+}

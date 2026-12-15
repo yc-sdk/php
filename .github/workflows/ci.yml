@@ -15,8 +15,6 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # 8.5, 8.6: ext-grpc (1.74-1.85.4) segfaults at process shutdown after creating a Channel (exit 139); non-gating until upstream fixes it - then remove this line.
-    continue-on-error: ${{ matrix.php == '8.5' || matrix.php == '8.6' }}
     strategy:
       fail-fast: false
       matrix:
@@ -26,17 +24,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: true
-      - uses: shivammathur/cache-extensions@566a4203069e7a8ec65272359982486cf59ce81c # v1
-        id: extcache
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: grpc
-          key: grpc-v1
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ steps.extcache.outputs.dir }}
-          key: ${{ steps.extcache.outputs.key }}
-          restore-keys: ${{ steps.extcache.outputs.key }}
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ matrix.php }}
@@ -45,6 +32,8 @@ jobs:
           tools: composer:v2
       - run: composer install --no-interaction --no-progress
       - run: composer test
+        env:
+          ZEND_DONT_UNLOAD_MODULES: 1 # PHP 8.5+: ext-grpc segfaults on module unload at exit (grpc/grpc#42242, grpc/grpc#44014).
 
   lint:
     runs-on: ubuntu-latest
@@ -52,17 +41,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: true
-      - uses: shivammathur/cache-extensions@566a4203069e7a8ec65272359982486cf59ce81c # v1
-        id: extcache
-        with:
-          php-version: "8.3" # First entry = minimum PHP (composer.json require.php and config.platform.php).
-          extensions: grpc
-          key: grpc-v1
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ steps.extcache.outputs.dir }}
-          key: ${{ steps.extcache.outputs.key }}
-          restore-keys: ${{ steps.extcache.outputs.key }}
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: "8.3" # First entry = minimum PHP (composer.json require.php and config.platform.php).

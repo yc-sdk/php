@@ -42,6 +42,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   `~/.local/bin`. Run every command below with that `PATH`
 - `composer install`: install dev tools (needs `ext-grpc`)
 - `composer test`: PHPUnit
+- On PHP 8.5+, ext-grpc segfaults at process exit (grpc/grpc#42242): run tests with `ZEND_DONT_UNLOAD_MODULES=1` (CI does)
 - `composer lint`: php-cs-fixer (dry run, diff) and PHPStan (level max); CI fails on any finding
 - `composer fix`: apply php-cs-fixer
 

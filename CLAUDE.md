@@ -1,0 +1,65 @@
+# yc-sdk/php — agent and contributor rules
+
+Evergreen Yandex Cloud SDK for PHP (Composer package `yc-sdk/yc-sdk`). The master spec is
+[docs/spec/2026-12-15-yc-sdk-php-design.md](docs/spec/2026-12-15-yc-sdk-php-design.md) (in Russian),
+the single source of requirements. Each subproject (spec §11) gets its own design and plan that
+reference it. The whole `docs/` directory is local only (gitignored): the master spec in
+`docs/spec/` (the copy to edit) and the designs and plans in `docs/superpowers/`.
+
+## White room (mandatory)
+
+This SDK is a clean-room implementation. You may use ONLY:
+
+- the master spec (`docs/spec/`) and subproject designs/plans written in this repo;
+- the protos in the `cloudapi/` submodule (github.com/yandex-cloud/cloudapi);
+- public Yandex Cloud documentation (https://yandex.cloud/docs);
+- github.com/yandex-cloud/go-sdk (branch `v2`) as a design reference (architectural principles,
+  not line-by-line porting), and its `services/endpoints/dynamic_endpoints.go` as data only, for
+  harvesting the endpoint map;
+- our own github.com/yc-sdk/js and github.com/yc-sdk/rust (`~/oss/yc-sdk/js`, `~/oss/yc-sdk/rust`):
+  the owner's clean-room MIT code, including their endpoint data;
+- github.com/googleapis/gax-php and github.com/googleapis/google-cloud-php as a design reference for
+  a PHP SDK over `ext-grpc` (not line-by-line porting); the documentation of the unused-services
+  cleanup script of `aws/aws-sdk-php`, for the idea only;
+- documentation of Composer dependencies and of specifications (gRPC A6, protobuf, OpenTelemetry
+  semconv for RPC, JWT RFC 7519/7518, RSASSA-PSS RFC 8017, PSR-3, PSR-16, Composer, Packagist).
+
+FORBIDDEN: any unofficial PHP SDK or PHP library for the Yandex Cloud API (source, generated code,
+Packagist packages), including `ydb-platform/ydb-php-sdk`; the `yandex-cloud/nodejs-sdk`
+repository and any of its forks; the community crates `yandex-cloud`, `yandex-cloud-sdk` and any
+other unofficial Rust SDK for Yandex Cloud. Do not open, search, fetch, install or quote them, not
+even to "just check". If a task seems to need them, stop and ask the owner.
+
+Every implementer and reviewer subagent prompt MUST include this section verbatim.
+
+## Commands
+
+- Clone with `git clone --recurse-submodules` to get `cloudapi/` (in an existing clone:
+  `git submodule update --init`)
+- Local toolchain (macOS): `brew install php@8.3`, then with
+  `export PATH="/opt/homebrew/opt/php@8.3/bin:$HOME/.local/bin:$PATH"` (the minimum supported PHP
+  first): `pecl install grpc`, and Composer from the official installer (checksum-verified) into
+  `~/.local/bin`. Run every command below with that `PATH`
+- `composer install`: install dev tools (needs `ext-grpc`)
+- `composer test`: PHPUnit
+- `composer lint`: php-cs-fixer (dry run, diff) and PHPStan (level max); CI fails on any finding
+- `composer fix`: apply php-cs-fixer
+
+## Conventions
+
+- PHP 8.3 or newer, 64-bit only: `require` has `php`, `php-64bit` and `ext-grpc`. The minimum PHP
+  version appears in `require.php` and `config.platform.php` of `composer.json`, the first entry of
+  the `test` matrix and the `lint` job in `.github/workflows/ci.yml`, the toolchain command above
+  and `README.md`. Change all six together. Policy (spec §8.2): the oldest PHP branch that still gets
+  security fixes at SDK release time, raised only together with a 0.x minor bump.
+- `composer.lock` is committed and resolved for the minimum PHP (`config.platform.php`).
+- Every PHP file starts with `declare(strict_types=1);`. Style: PER-CS via php-cs-fixer.
+- The Composer dist archive is `git archive` of the release tag. `.gitattributes` export-ignores
+  everything that is not shipped; a new top-level path that is not runtime code gets an
+  `export-ignore` line.
+- Runtime dependencies (`require`) are limited by spec §8.1; do not add others. `require-dev` and
+  the unpublished generator are not covered.
+- Generated code (from the generator, subproject 2) is committed and never edited by hand: change
+  the generator, regenerate, commit both.
+- Agents never push tags `v*` and never act on Packagist; these are the owner's steps.
+- Commit messages follow Conventional Commits.

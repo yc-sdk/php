@@ -41,6 +41,8 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   first): `pecl install grpc`, and Composer from the official installer (checksum-verified) into
   `~/.local/bin`. Run every command below with that `PATH`
 - `composer install`: install dev tools (needs `ext-grpc`)
+- `composer generate`: regenerate `generated/` (downloads `protoc` into `tools/codegen/.cache`; needs an
+  initialized `cloudapi/`; do not run with `ext-protobuf`)
 - `composer test`: PHPUnit
 - On PHP 8.5+, ext-grpc segfaults at process exit (grpc/grpc#42242): run tests with `ZEND_DONT_UNLOAD_MODULES=1` (CI does)
 - `composer lint`: php-cs-fixer (dry run, diff) and PHPStan (level max); CI fails on any finding
@@ -62,5 +64,8 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   the unpublished generator are not covered.
 - Generated code (from the generator, subproject 2) is committed and never edited by hand: change
   the generator, regenerate, commit both.
+- `generated/` is owned by the generator (`tools/codegen`): never edit it; change the generator, run `composer generate`, commit both. protoc output there is exempt from the `strict_types` and PER-CS rules.
+- The protoc version is pinned in `tools/codegen/protoc.json` and matches the minor of `google/protobuf` in `require`: change both together and regenerate.
+- Handwritten core in `src/` must not use the top-level names taken by generated code: `Api`, `Endpoint`, `GPBMetadata`, `Iam`, `MapKeySpec`, `Operation`, and area names.
 - Agents never push tags `v*` and never act on Packagist; these are the owner's steps.
 - Commit messages follow Conventional Commits.

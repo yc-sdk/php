@@ -12,7 +12,7 @@ enum Throttling
     public function maxTokens(): int
     {
         return match ($this) {
-            self::Temporary => 6,
+            self::Temporary => 8,
             self::Persistent => 100,
         };
     }

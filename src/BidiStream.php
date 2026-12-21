@@ -24,12 +24,14 @@ final class BidiStream
      * @param class-string<TResponse> $response
      * @param \Closure(int, string, array<string, list<string>>, array<string, list<string>>): ApiException $error
      * @param class-string<TRequest> $request
+     * @param (\Closure(int): void)|null $end ends the tracing span with the final status
      */
     public function __construct(
         private readonly \Grpc\Call $call,
         private readonly string $response,
         private readonly \Closure $error,
         private readonly string $request,
+        private readonly ?\Closure $end = null,
     ) {}
 
     /** @param TRequest $request */
@@ -71,6 +73,7 @@ final class BidiStream
         $this->done = true;
         /** @var object{status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
         $r = $this->call->startBatch([\Grpc\OP_RECV_STATUS_ON_CLIENT => true]);
+        ($this->end)?->__invoke($r->status->code);
         if ($r->status->code !== 0) {
             throw ($this->error)($r->status->code, $r->status->details, $this->initial, $r->status->metadata);
         }
@@ -89,12 +92,15 @@ final class BidiStream
     public function cancel(): void
     {
         $this->call->cancel();
+        if (!$this->done) {
+            ($this->end)?->__invoke(1); // CANCELLED
+        }
     }
 
     public function __destruct()
     {
         if (!$this->done) {
-            $this->call->cancel();
+            $this->cancel();
         }
     }
 }

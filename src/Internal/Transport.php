@@ -29,6 +29,7 @@ final class Transport
         private readonly array $channelOptions,
         private readonly string $serviceConfig,
         private readonly array $headers,
+        private readonly ?Tracing $tracing = null,
     ) {}
 
     /**
@@ -38,16 +39,22 @@ final class Transport
      */
     public function unary(string $service, string $method, Message $request, string $response, ?CallOptions $options, bool $auth = true): Message
     {
-        [$metadata, $requestId, $address, $path, $call] = $this->open($service, $method, $options, $auth, true);
-        /** @var object{message: ?string, metadata: array<string, list<string>>, status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
-        $r = $call->startBatch([
-            \Grpc\OP_SEND_INITIAL_METADATA => $metadata,
-            \Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()],
-            \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
-            \Grpc\OP_RECV_INITIAL_METADATA => true,
-            \Grpc\OP_RECV_MESSAGE => true,
-            \Grpc\OP_RECV_STATUS_ON_CLIENT => true,
-        ]);
+        [$metadata, $requestId, $address, $path, $call, $end] = $this->open($service, $method, $options, $auth, true);
+        try {
+            /** @var object{message: ?string, metadata: array<string, list<string>>, status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
+            $r = $call->startBatch([
+                \Grpc\OP_SEND_INITIAL_METADATA => $metadata,
+                \Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()],
+                \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
+                \Grpc\OP_RECV_INITIAL_METADATA => true,
+                \Grpc\OP_RECV_MESSAGE => true,
+                \Grpc\OP_RECV_STATUS_ON_CLIENT => true,
+            ]);
+        } catch (\Throwable $e) {
+            $end(2); // UNKNOWN: no status arrived
+            throw $e;
+        }
+        $end($r->status->code);
         if ($r->status->code !== 0) {
             throw ApiException::fromStatus($r->status->code, $r->status->details, $r->metadata, $r->status->metadata, $requestId, $path, $address);
         }
@@ -64,14 +71,14 @@ final class Transport
      */
     public function serverStreaming(string $service, string $method, Message $request, string $response, ?CallOptions $options): \Generator
     {
-        [$metadata, $requestId, $address, $path, $call] = $this->open($service, $method, $options, true, false);
+        [$metadata, $requestId, $address, $path, $call, $end] = $this->open($service, $method, $options, true, false);
         $call->startBatch([
             \Grpc\OP_SEND_INITIAL_METADATA => $metadata,
             \Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()],
             \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
         ]);
 
-        return $this->receive($call, $response, $requestId, $path, $address);
+        return $this->receive($call, $response, $requestId, $path, $address, $end);
     }
 
     /**
@@ -79,8 +86,9 @@ final class Transport
      * @param class-string<T> $response
      * @return \Generator<int, T, mixed, void>
      */
-    private function receive(\Grpc\Call $call, string $response, string $requestId, string $path, string $address): \Generator
+    private function receive(\Grpc\Call $call, string $response, string $requestId, string $path, string $address, \Closure $end): \Generator
     {
+        $code = 1; // CANCELLED unless a status arrives (break / destroy)
         try {
             $call->startBatch([\Grpc\OP_RECV_INITIAL_METADATA => true]);
             while (true) {
@@ -95,11 +103,16 @@ final class Transport
             }
             /** @var object{status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
             $r = $call->startBatch([\Grpc\OP_RECV_STATUS_ON_CLIENT => true]);
-            if ($r->status->code !== 0) {
-                throw ApiException::fromStatus($r->status->code, $r->status->details, [], $r->status->metadata, $requestId, $path, $address);
+            $code = $r->status->code;
+            if ($code !== 0) {
+                throw ApiException::fromStatus($code, $r->status->details, [], $r->status->metadata, $requestId, $path, $address);
             }
+        } catch (\Throwable $e) {
+            $code = $code === 1 ? 2 : $code; // transport failure before any status: UNKNOWN
+            throw $e;
         } finally {
             $call->cancel(); // no-op after a finished call; on break/destroy cancels the stream
+            $end($code);
         }
     }
 
@@ -111,7 +124,7 @@ final class Transport
      */
     public function clientStreaming(string $service, string $method, iterable $requests, string $response, ?CallOptions $options): Message
     {
-        [$metadata, $requestId, $address, $path, $call] = $this->open($service, $method, $options, true, false);
+        [$metadata, $requestId, $address, $path, $call, $end] = $this->open($service, $method, $options, true, false);
         try {
             $call->startBatch([\Grpc\OP_SEND_INITIAL_METADATA => $metadata]);
             foreach ($requests as $request) {
@@ -126,8 +139,10 @@ final class Transport
             ]);
         } catch (\Throwable $e) {
             $call->cancel();
+            $end(2);
             throw $e;
         }
+        $end($r->status->code);
         if ($r->status->code !== 0) {
             throw ApiException::fromStatus($r->status->code, $r->status->details, $r->metadata, $r->status->metadata, $requestId, $path, $address);
         }
@@ -146,7 +161,7 @@ final class Transport
      */
     public function bidi(string $service, string $method, string $request, string $response, ?CallOptions $options): BidiStream
     {
-        [$metadata, $requestId, $address, $path, $call] = $this->open($service, $method, $options, true, false);
+        [$metadata, $requestId, $address, $path, $call, $end] = $this->open($service, $method, $options, true, false);
         $call->startBatch([\Grpc\OP_SEND_INITIAL_METADATA => $metadata]);
 
         return new BidiStream(
@@ -154,10 +169,12 @@ final class Transport
             $response,
             static fn(int $code, string $details, array $initial, array $trailers): ApiException => ApiException::fromStatus($code, $details, $initial, $trailers, $requestId, $path, $address),
             $request,
+            $end,
         );
     }
 
-    /** @return array{array<string, list<string>>, string, string, string, \Grpc\Call} metadata, request id, address, path, call */
+    /** @return array{array<string, list<string>>, string, string, string, \Grpc\Call, \Closure(int): void} metadata, request id, address, path, call, span end.
+     *  The span starts last, after everything that can throw before a status (bad headers, token, endpoint): such failures produce no span. */
     private function open(string $service, string $method, ?CallOptions $options, bool $auth, bool $idempotent): array
     {
         $custom = self::customHeaders($options);
@@ -185,7 +202,10 @@ final class Transport
             ? \Grpc\Timeval::infFuture()
             : \Grpc\Timeval::now()->add(new \Grpc\Timeval((int) round($timeout * 1e6)));
 
-        return [$metadata, $requestId, $address, $path, new \Grpc\Call($this->channel($address), $path, $deadline)];
+        $call = new \Grpc\Call($this->channel($address), $path, $deadline);
+        $end = $this->tracing?->start($service, $method, $address, $metadata) ?? static function (int $code): void {};
+
+        return [$metadata, $requestId, $address, $path, $call, $end];
     }
 
     /** @return array<string, string> lower-cased call headers */

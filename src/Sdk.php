@@ -14,6 +14,7 @@ use YcSdk\Internal\Credentials\Bindable;
 use YcSdk\Internal\Discovery;
 use YcSdk\Internal\EndpointResolver;
 use YcSdk\Internal\ServiceConfig;
+use YcSdk\Internal\Tracing;
 use YcSdk\Internal\Transport;
 
 final class Sdk
@@ -112,7 +113,7 @@ final class Sdk
     /** @internal */
     public function transport(): Transport
     {
-        return $this->transport ??= new Transport($this->resolver(), $this->token(...), $this->tls, $this->channelOptions, ServiceConfig::json($this->retry, self::runtime()['streaming']), $this->headers);
+        return $this->transport ??= new Transport($this->resolver(), $this->token(...), $this->tls, $this->channelOptions, ServiceConfig::json($this->retry, self::runtime()['streaming']), $this->headers, $this->tracing ? new Tracing() : null);
     }
 
     /** @return array{prefixes: array<string, string>, snapshot: array<string, string>, streaming: list<array{string, string}>} */

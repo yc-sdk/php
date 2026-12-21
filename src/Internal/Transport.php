@@ -72,13 +72,30 @@ final class Transport
     public function serverStreaming(string $service, string $method, Message $request, string $response, ?CallOptions $options): \Generator
     {
         [$metadata, $requestId, $address, $path, $call, $end] = $this->open($service, $method, $options, true, false);
-        $call->startBatch([
-            \Grpc\OP_SEND_INITIAL_METADATA => $metadata,
-            \Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()],
-            \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
-        ]);
+        try {
+            $call->startBatch([
+                \Grpc\OP_SEND_INITIAL_METADATA => $metadata,
+                \Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()],
+                \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
+            ]);
+        } catch (\Throwable $e) {
+            $call->cancel();
+            $end(2);
+            throw $e;
+        }
+        // A generator that is never started does not run its finally block; this guard, owned by the
+        // generator, cancels the call and ends the span when the generator is destroyed.
+        $guard = new class ($call, $end) {
+            public function __construct(private readonly \Grpc\Call $call, private readonly \Closure $end) {}
 
-        return $this->receive($call, $response, $requestId, $path, $address, $end);
+            public function __destruct()
+            {
+                $this->call->cancel();
+                ($this->end)(1);
+            }
+        };
+
+        return $this->receive($call, $response, $requestId, $path, $address, $end, $guard);
     }
 
     /**
@@ -86,11 +103,12 @@ final class Transport
      * @param class-string<T> $response
      * @return \Generator<int, T, mixed, void>
      */
-    private function receive(\Grpc\Call $call, string $response, string $requestId, string $path, string $address, \Closure $end): \Generator
+    private function receive(\Grpc\Call $call, string $response, string $requestId, string $path, string $address, \Closure $end, object $guard): \Generator
     {
-        $code = 1; // CANCELLED unless a status arrives (break / destroy)
+        $code = null; // null: no status arrived; break / destroy then means CANCELLED
         try {
-            $call->startBatch([\Grpc\OP_RECV_INITIAL_METADATA => true]);
+            /** @var object{metadata: ?array<string, list<string>>} $im */
+            $im = $call->startBatch([\Grpc\OP_RECV_INITIAL_METADATA => true]);
             while (true) {
                 /** @var object{message: ?string} $m */
                 $m = $call->startBatch([\Grpc\OP_RECV_MESSAGE => true]);
@@ -105,14 +123,14 @@ final class Transport
             $r = $call->startBatch([\Grpc\OP_RECV_STATUS_ON_CLIENT => true]);
             $code = $r->status->code;
             if ($code !== 0) {
-                throw ApiException::fromStatus($code, $r->status->details, [], $r->status->metadata, $requestId, $path, $address);
+                throw ApiException::fromStatus($code, $r->status->details, $im->metadata ?? [], $r->status->metadata, $requestId, $path, $address);
             }
         } catch (\Throwable $e) {
-            $code = $code === 1 ? 2 : $code; // transport failure before any status: UNKNOWN
+            $code ??= 2; // transport failure before any status: UNKNOWN
             throw $e;
         } finally {
             $call->cancel(); // no-op after a finished call; on break/destroy cancels the stream
-            $end($code);
+            $end($code ?? 1); // @phpstan-ignore nullCoalesce.variable
         }
     }
 
@@ -162,7 +180,13 @@ final class Transport
     public function bidi(string $service, string $method, string $request, string $response, ?CallOptions $options): BidiStream
     {
         [$metadata, $requestId, $address, $path, $call, $end] = $this->open($service, $method, $options, true, false);
-        $call->startBatch([\Grpc\OP_SEND_INITIAL_METADATA => $metadata]);
+        try {
+            $call->startBatch([\Grpc\OP_SEND_INITIAL_METADATA => $metadata]);
+        } catch (\Throwable $e) {
+            $call->cancel();
+            $end(2);
+            throw $e;
+        }
 
         return new BidiStream(
             $call,
@@ -216,6 +240,12 @@ final class Transport
             $name = strtolower((string) $name);
             if ($name === 'authorization' || str_ends_with($name, '-bin')) {
                 throw new UsageException("header '$name' is not allowed in CallOptions::headers");
+            }
+            if (preg_match('/^[0-9a-z_.-]+$/D', $name) !== 1) {
+                throw new UsageException("header '$name': invalid header name");
+            }
+            if (!\is_string($value) || preg_match('/^[\x20-\x7e]*$/D', $value) !== 1) { // @phpstan-ignore function.alreadyNarrowedType
+                throw new UsageException("header '$name': value must be a printable ASCII string");
             }
             $out[$name] = $value;
         }

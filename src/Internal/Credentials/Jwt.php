@@ -9,7 +9,7 @@ final class Jwt
 {
     public const AUDIENCE = 'https://iam.api.cloud.yandex.net/iam/v1/tokens';
 
-    public static function ps256(string $keyId, string $serviceAccountId, \OpenSSLAsymmetricKey $key, int $now): string
+    public static function ps256(string $keyId, string $serviceAccountId, #[\SensitiveParameter] \OpenSSLAsymmetricKey $key, int $now): string
     {
         $input = self::b64(json_encode(['alg' => 'PS256', 'typ' => 'JWT', 'kid' => $keyId], JSON_THROW_ON_ERROR))
             . '.' . self::b64(json_encode(['iss' => $serviceAccountId, 'aud' => self::AUDIENCE, 'iat' => $now, 'exp' => $now + 3600], JSON_THROW_ON_ERROR));

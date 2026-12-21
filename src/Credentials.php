@@ -11,13 +11,13 @@ use YcSdk\Internal\Credentials\StaticToken;
 
 final class Credentials
 {
-    public static function iamToken(string $token): CredentialsProvider
+    public static function iamToken(#[\SensitiveParameter] string $token): CredentialsProvider
     {
         return new StaticToken($token);
     }
 
     /** @param string|array<string, mixed> $key JSON of the authorized key or its decoded array */
-    public static function serviceAccountKey(string|array $key): CredentialsProvider
+    public static function serviceAccountKey(#[\SensitiveParameter] string|array $key): CredentialsProvider
     {
         return ServiceAccountKey::fromJson($key);
     }

@@ -23,7 +23,7 @@ final class Tracing
      * @param array<string, list<string>> $metadata
      * @return \Closure(int): void ends the span with the gRPC status code (idempotent)
      */
-    public function start(string $service, string $method, string $address, array &$metadata): \Closure
+    public function start(string $service, string $method, string $address, #[\SensitiveParameter] array &$metadata): \Closure
     {
         $pos = strrpos($address, ':');
         $host = $pos === false ? $address : substr($address, 0, $pos);

@@ -17,7 +17,7 @@ return [
         $second = $request->getPageToken() === 'p2';
         $response = (new ListApiEndpointsResponse())
             ->setEndpoints([(new ApiEndpoint())->setId($second ? 'kms-crypto' : 'compute')->setAddress($second ? 'k:443' : 'c:443')])
-            ->setNextPageToken($second ? '' : 'p2');
+            ->setNextPageToken($second && !isset($call->metadata()['x-loop']) ? '' : 'p2');
         $call->write($response->serializeToString());
         $call->finish();
     },

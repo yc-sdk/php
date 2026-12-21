@@ -12,7 +12,7 @@ final class Pss
     private const SALT_LEN = 32;
     private const H_LEN = 32;
 
-    public static function sign(string $data, \OpenSSLAsymmetricKey $key): string
+    public static function sign(string $data, #[\SensitiveParameter] \OpenSSLAsymmetricKey $key): string
     {
         $details = openssl_pkey_get_details($key);
         if ($details === false || !isset($details['bits']) || !\is_int($details['bits'])) {

@@ -94,6 +94,21 @@ final class TransportTest extends TestCase
         self::assertCount(0, $this->server->calls());
     }
 
+    public function testInvalidCallHeadersRejectedWithoutLeakingToken(): void
+    {
+        foreach ([['a b' => 'x'], ['x-a' => "v\nw"], ['x-a' => 5], ['x-a' => "v\n"]] as $headers) {
+            try {
+                $this->call($this->sdk(), options: new CallOptions(headers: $headers)); // @phpstan-ignore argument.type
+                self::fail('UsageException expected');
+            } catch (UsageException $e) {
+                $trace = print_r($e->getTrace(), true) . json_encode($e->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR);
+                self::assertStringNotContainsString("'tok'", $trace);
+                self::assertStringNotContainsString('Bearer', $trace);
+            }
+        }
+        self::assertCount(0, $this->server->calls());
+    }
+
     public function testNoAuthForInternalCalls(): void
     {
         $this->call($this->sdk(), auth: false);

@@ -9,7 +9,7 @@ use YcSdk\CredentialsProvider;
 /** @internal */
 final class StaticToken implements CredentialsProvider
 {
-    public function __construct(private readonly string $token) {}
+    public function __construct(#[\SensitiveParameter] private readonly string $token) {}
 
     public function getToken(): string
     {

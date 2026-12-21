@@ -27,6 +27,14 @@ return [
         $call->write($str('2'));
         $call->finish(13, 'boom');
     },
+    '/test.S/FailTraced' => static function (ServerCall $call): void {
+        $call->read();
+        $call->finish(13, 'boom', [], ['x-server-trace-id' => ['st1']]);
+    },
+    '/test.S/Cancelled' => static function (ServerCall $call): void {
+        $call->read();
+        $call->finish(1, 'cancelled by server');
+    },
     '/test.S/Sum' => static function (ServerCall $call) use ($str, $val): void {
         $sum = 0;
         while (($m = $call->read()) !== null) {

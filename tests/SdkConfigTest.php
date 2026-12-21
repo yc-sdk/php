@@ -34,6 +34,18 @@ final class SdkConfigTest extends TestCase
         yield 'one-segment key' => [['retry' => new RetryConfig(methods: ['Service' => new MethodRetry()])], 'Service'];
         yield 'unknown code' => [['retry' => new RetryConfig(methods: ['a.B' => new MethodRetry(codes: [99])])], '99'];
         yield 'override without port' => [['endpointOverrides' => ['yandex.cloud' => 'host']], 'host'];
+        yield 'header name space' => [['headers' => ['a b' => 'x']], 'a b'];
+        yield 'header value newline' => [['headers' => ['x-a' => "v\nw"]], 'x-a'];
+        yield 'header value trailing newline' => [['headers' => ['x-a' => "v\n"]], 'x-a'];
+        yield 'header value non-string' => [['headers' => ['x-a' => 1]], 'x-a'];
+        yield 'codes empty' => [['retry' => new RetryConfig(methods: ['a.B' => new MethodRetry(codes: [])])], 'codes'];
+        yield 'codes 0' => [['retry' => new RetryConfig(methods: ['a.B' => new MethodRetry(codes: [0])])], 'codes'];
+        yield 'codes string' => [['retry' => new RetryConfig(methods: ['a.B' => new MethodRetry(codes: ['14'])])], 'codes']; // @phpstan-ignore argument.type
+        yield 'tiny backoff' => [['retry' => new RetryConfig(methods: ['a.B' => new MethodRetry(initialBackoff: 1e-12)])], 'initialBackoff'];
+        yield 'tiny maxBackoff' => [['retry' => new RetryConfig(methods: ['a.B' => new MethodRetry(maxBackoff: 1e-12)])], 'maxBackoff'];
+        yield 'method key trailing newline' => [['retry' => new RetryConfig(methods: ["a.B\n" => new MethodRetry()])], 'a.B'];
+        yield 'override trailing newline' => [['endpointOverrides' => ['yandex.cloud' => "h:1\n"]], 'h:1'];
+        yield 'discoveryUrl no port' => [['discoveryUrl' => 'host'], 'discoveryUrl'];
         yield 'pollInterval 0' => [['pollInterval' => 0.0], 'pollInterval'];
     }
 

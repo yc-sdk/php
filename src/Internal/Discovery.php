@@ -20,6 +20,7 @@ final class Discovery
     {
         $table = [];
         $token = '';
+        $seen = [];
         do {
             $response = $transport->unary(
                 'yandex.cloud.endpoint.ApiEndpointService',
@@ -33,6 +34,10 @@ final class Discovery
                 $table[$endpoint->getId()] = $endpoint->getAddress();
             }
             $token = $response->getNextPageToken();
+            if (isset($seen[$token])) {
+                break; // repeated token: stop paging, a missing id surfaces as EndpointException
+            }
+            $seen[$token] = true;
         } while ($token !== '');
 
         return $table;

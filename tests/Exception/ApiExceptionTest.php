@@ -42,6 +42,16 @@ final class ApiExceptionTest extends TestCase
         self::assertNull($e->serverTraceId);
     }
 
+    public function testMalformedKnownDetailSkipped(): void
+    {
+        $status = (new Status())->setDetails([
+            (new Any())->setTypeUrl('type.googleapis.com/google.rpc.ErrorInfo')->setValue("\x0a\x05ab"),
+        ]);
+        $e = ApiException::fromStatus(8, 'q', [], ['grpc-status-details-bin' => [$status->serializeToString()]], 'rid', '/a.B/C', 'h:443');
+        self::assertCount(1, $e->details());
+        self::assertSame([], $e->decodedDetails());
+    }
+
     public function testMalformedDetailsIgnored(): void
     {
         $e = ApiException::fromStatus(13, 'bad', [], ['grpc-status-details-bin' => ["\xff\xff"]], 'rid', '/a.B/C', 'h:443');

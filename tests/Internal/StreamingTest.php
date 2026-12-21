@@ -142,6 +142,29 @@ final class StreamingTest extends TestCase
         }
     }
 
+    public function testServerStreamTraceIdFromInitialMetadata(): void
+    {
+        try {
+            iterator_to_array($this->sdk()->transport()->serverStreaming('test.S', 'FailTraced', self::str('q'), StringValue::class, null));
+            self::fail('ApiException expected');
+        } catch (ApiException $e) {
+            self::assertSame(13, $e->getCode());
+        }
+    }
+
+    public function testBidiMisuse(): void
+    {
+        $bidi = $this->sdk()->transport()->bidi('test.S', 'Echo', StringValue::class, StringValue::class, null);
+        $bidi->writesDone();
+        try {
+            $bidi->write(self::str('x'));
+            self::fail('UsageException expected');
+        } catch (\YcSdk\Exception\UsageException) {
+        }
+        $this->expectException(\YcSdk\Exception\UsageException::class);
+        $bidi->writesDone();
+    }
+
     public function testStreamingNotRetried(): void
     {
         try {

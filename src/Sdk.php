@@ -21,6 +21,8 @@ final class Sdk
 {
     public const DEFAULT_DISCOVERY_URL = 'api.cloud.yandex.net:443';
 
+    private const HOST_PORT = '/^[^\s:]+:\d+$/D';
+
     private const FORBIDDEN_CHANNEL_OPTIONS = [
         'credentials', 'force_new', 'grpc.service_config',
         'grpc.service_config_disable_resolution', 'grpc.enable_retries',
@@ -57,6 +59,12 @@ final class Sdk
             if ($name === 'authorization' || str_ends_with($name, '-bin')) {
                 throw new ConfigException("header '$name' is not allowed in headers");
             }
+            if (preg_match('/^[0-9a-z_.-]+$/D', $name) !== 1) {
+                throw new ConfigException("header '$name': invalid header name");
+            }
+            if (!is_string($value) || preg_match('/^[\x20-\x7e]*$/D', $value) !== 1) { // @phpstan-ignore function.alreadyNarrowedType
+                throw new ConfigException("header '$name': value must be a printable ASCII string");
+            }
             $lower[$name] = $value;
         }
         $this->headers = $lower;
@@ -76,29 +84,36 @@ final class Sdk
 
         foreach ($retry->methods as $key => $m) {
             $key = (string) $key;
-            if (preg_match('/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+(\/[A-Za-z_]\w*)?$/', $key) !== 1) {
+            if (preg_match('/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+(\/[A-Za-z_]\w*)?$/D', $key) !== 1) {
                 throw new ConfigException("retry: bad method key '$key', expected 'package.Service' or 'package.Service/Method'");
             }
             if ($m->maxAttempts !== null && ($m->maxAttempts < 1 || $m->maxAttempts > 5)) {
                 throw new ConfigException("retry '$key': maxAttempts must be 1..5");
             }
-            if ($m->initialBackoff !== null && $m->initialBackoff <= 0) {
-                throw new ConfigException("retry '$key': initialBackoff must be > 0");
+            if ($m->initialBackoff !== null && $m->initialBackoff < 0.001) {
+                throw new ConfigException("retry '$key': initialBackoff must be >= 0.001");
             }
-            if ($m->maxBackoff !== null && $m->maxBackoff <= 0) {
-                throw new ConfigException("retry '$key': maxBackoff must be > 0");
+            if ($m->maxBackoff !== null && $m->maxBackoff < 0.001) {
+                throw new ConfigException("retry '$key': maxBackoff must be >= 0.001");
+            }
+            if ($m->codes === []) {
+                throw new ConfigException("retry '$key': codes must not be empty");
             }
             foreach ($m->codes ?? [] as $code) {
-                if ($code < 0 || $code > 16) {
-                    throw new ConfigException("retry '$key': unknown gRPC status code $code");
+                if (!is_int($code) || $code < 1 || $code > 16) { // @phpstan-ignore function.alreadyNarrowedType
+                    throw new ConfigException("retry '$key': codes must be integers 1..16, got " . json_encode($code));
                 }
             }
         }
 
         foreach ($endpointOverrides as $prefix => $addr) {
-            if (preg_match('/^[^\s:]+:\d+$/', $addr) !== 1) {
+            if (preg_match(self::HOST_PORT, $addr) !== 1) {
                 throw new ConfigException("endpointOverrides['$prefix']: '$addr' is not host:port");
             }
+        }
+
+        if (preg_match(self::HOST_PORT, $discoveryUrl) !== 1) {
+            throw new ConfigException("discoveryUrl: '$discoveryUrl' is not host:port");
         }
 
         if ($pollInterval <= 0) {

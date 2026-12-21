@@ -74,7 +74,11 @@ final class ApiException extends YcException
                 continue;
             }
             $message = new $class();
-            $message->mergeFromString($any->getValue());
+            try {
+                $message->mergeFromString($any->getValue());
+            } catch (\Exception) {
+                continue; // malformed detail is skipped
+            }
             $decoded[] = $message;
         }
 

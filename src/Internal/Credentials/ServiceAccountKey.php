@@ -17,13 +17,14 @@ final class ServiceAccountKey implements CredentialsProvider, Bindable
     private function __construct(
         private readonly string $keyId,
         private readonly string $serviceAccountId,
+        #[\SensitiveParameter]
         private readonly \OpenSSLAsymmetricKey $key,
         private readonly ?Sdk $sdk = null,
         private readonly ?TokenCache $cache = null,
     ) {}
 
     /** @param string|array<string, mixed> $json */
-    public static function fromJson(string|array $json): self
+    public static function fromJson(#[\SensitiveParameter] string|array $json): self
     {
         if (\is_string($json)) {
             $json = json_decode($json, true);

@@ -136,6 +136,36 @@ final class TracingTest extends TestCase
         self::assertSame(1, $this->spans()[0]->getAttributes()->get('rpc.grpc.status_code'));
     }
 
+    public function testUniteratedStreamEndsCancelled(): void
+    {
+        $stream = $this->sdk(scenario: 'stream')->transport()->serverStreaming('test.S', 'Infinite', self::str('q'), StringValue::class, null);
+        self::assertCount(0, $this->spans());
+        unset($stream);
+        self::assertCount(1, $this->spans());
+        self::assertSame(1, $this->spans()[0]->getAttributes()->get('rpc.grpc.status_code'));
+    }
+
+    public function testRealCancelledStatusRecorded(): void
+    {
+        try {
+            $this->sdk(scenario: 'stream')->transport()->unary('test.S', 'Cancelled', self::str('p'), StringValue::class, null);
+            self::fail('ApiException expected');
+        } catch (ApiException $e) {
+            self::assertSame(1, $e->getCode());
+        }
+        self::assertSame(1, $this->spans()[0]->getAttributes()->get('rpc.grpc.status_code'));
+    }
+
+    public function testServerStreamRealCancelledStatus(): void
+    {
+        try {
+            iterator_to_array($this->sdk(scenario: 'stream')->transport()->serverStreaming('test.S', 'Cancelled', self::str('q'), StringValue::class, null));
+            self::fail('ApiException expected');
+        } catch (ApiException) {
+        }
+        self::assertSame(1, $this->spans()[0]->getAttributes()->get('rpc.grpc.status_code'));
+    }
+
     public function testInternalCallsTraced(): void
     {
         $key = openssl_pkey_new(['private_key_bits' => 2048]);

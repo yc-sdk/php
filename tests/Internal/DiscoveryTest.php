@@ -52,6 +52,14 @@ final class DiscoveryTest extends TestCase
         self::assertSame('p2', $second->getPageToken());
     }
 
+    public function testRepeatedPageTokenStopsPaging(): void
+    {
+        $table = Discovery::fetch($this->sdk(['x-loop' => '1'])->transport());
+
+        self::assertSame(['compute' => 'c:443', 'kms-crypto' => 'k:443'], $table);
+        self::assertCount(2, $this->server->calls());
+    }
+
     public function testDeadline(): void
     {
         $start = microtime(true);

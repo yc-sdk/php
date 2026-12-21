@@ -16,6 +16,7 @@ final class BidiStream
 {
     private bool $done = false;
     private bool $started = false;
+    private bool $closed = false;
     /** @var array<string, list<string>> */
     private array $initial = [];
 
@@ -39,11 +40,14 @@ final class BidiStream
     {
         $this->request === $request::class || $request instanceof $this->request
             || throw new UsageException(sprintf('BidiStream expects %s, got %s', $this->request, $request::class));
+        $this->closed && throw new UsageException('write() after writesDone()');
         $this->call->startBatch([\Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()]]);
     }
 
     public function writesDone(): void
     {
+        $this->closed && throw new UsageException('writesDone() already called');
+        $this->closed = true;
         $this->call->startBatch([\Grpc\OP_SEND_CLOSE_FROM_CLIENT => true]);
     }
 

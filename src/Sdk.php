@@ -11,6 +11,7 @@ use YcSdk\Exception\ConfigException;
 use YcSdk\Exception\CredentialsException;
 use YcSdk\Exception\EndpointException;
 use YcSdk\Internal\EndpointResolver;
+use YcSdk\Internal\ServiceConfig;
 use YcSdk\Internal\Transport;
 
 final class Sdk
@@ -106,15 +107,22 @@ final class Sdk
     /** @internal */
     public function transport(): Transport
     {
-        // ponytail: service config is '{}' until retries are wired (Task 7)
-        return $this->transport ??= new Transport($this->resolver(), $this->token(...), $this->tls, $this->channelOptions, '{}', $this->headers);
+        return $this->transport ??= new Transport($this->resolver(), $this->token(...), $this->tls, $this->channelOptions, ServiceConfig::json($this->retry, self::runtime()['streaming']), $this->headers);
+    }
+
+    /** @return array{prefixes: array<string, string>, snapshot: array<string, string>, streaming: list<array{string, string}>} */
+    private static function runtime(): array
+    {
+        /** @var array{prefixes: array<string, string>, snapshot: array<string, string>, streaming: list<array{string, string}>} */
+        static $data = require dirname(__DIR__) . '/generated/runtime.php';
+
+        return $data;
     }
 
     /** @internal */
     public function resolver(): EndpointResolver
     {
-        /** @var array{prefixes: array<string, string>, snapshot: array<string, string>} $data */
-        static $data = require dirname(__DIR__) . '/generated/runtime.php';
+        $data = self::runtime();
 
         return $this->resolver ??= new EndpointResolver(
             $this->discoveryUrl,

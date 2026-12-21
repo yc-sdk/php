@@ -4,8 +4,6 @@ includes:
 parameters:
     level: max
     ignoreErrors:
-        # Sdk config is stored now and read by later core tasks; remove when all are read
-        - { identifier: property.onlyWritten, path: src/Sdk.php }
         # ext-grpc stubs type call results as `object` and requestCall() with required args; the fake server uses the real API
         - { identifiers: [property.notFound, property.nonObject, return.type], path: tests/Support }
         - { identifiers: [argument.type, arguments.count, offsetAccess.invalidOffset], path: tests/Support/fake-server.php }

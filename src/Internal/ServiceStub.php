@@ -23,7 +23,9 @@ final class ServiceStub
         public readonly Sdk $sdk,
         public readonly string $service,
         private readonly array $required,
-    ) {}
+    ) {
+        $sdk->resolver()->assertResolvable($service);
+    }
 
     /**
      * @template T of Message
@@ -33,7 +35,8 @@ final class ServiceStub
     public function unary(string $method, Message $request, string $response, ?CallOptions $options): Message
     {
         $this->validate($request);
-        $this->notImplemented();
+
+        return $this->sdk->transport()->unary($this->service, $method, $request, $response, $options);
     }
 
     /**

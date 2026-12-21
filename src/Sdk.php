@@ -8,6 +8,10 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Psr\SimpleCache\CacheInterface;
 use YcSdk\Exception\ConfigException;
+use YcSdk\Exception\CredentialsException;
+use YcSdk\Exception\EndpointException;
+use YcSdk\Internal\EndpointResolver;
+use YcSdk\Internal\Transport;
 
 final class Sdk
 {
@@ -21,6 +25,8 @@ final class Sdk
     /** @var array<string, string> lower-case header names */
     private readonly array $headers;
     private readonly LoggerInterface $logger;
+    private ?Transport $transport = null;
+    private ?EndpointResolver $resolver = null;
 
     /**
      * @param array<string, string> $endpointOverrides
@@ -94,6 +100,42 @@ final class Sdk
 
         if ($tracing && !interface_exists(\OpenTelemetry\API\Trace\TracerProviderInterface::class)) {
             throw new ConfigException('tracing requires open-telemetry/api: composer require open-telemetry/api');
+        }
+    }
+
+    /** @internal */
+    public function transport(): Transport
+    {
+        // ponytail: service config is '{}' until retries are wired (Task 7)
+        return $this->transport ??= new Transport($this->resolver(), $this->token(...), $this->tls, $this->channelOptions, '{}', $this->headers);
+    }
+
+    /** @internal */
+    public function resolver(): EndpointResolver
+    {
+        /** @var array{prefixes: array<string, string>, snapshot: array<string, string>} $data */
+        static $data = require dirname(__DIR__) . '/generated/runtime.php';
+
+        return $this->resolver ??= new EndpointResolver(
+            $this->discoveryUrl,
+            $this->endpointOverrides,
+            $data['prefixes'],
+            $data['snapshot'],
+            static fn(): array => throw new EndpointException('Discovery is not wired yet'),
+            $this->cache,
+            $this->logger,
+        );
+    }
+
+    private function token(): string
+    {
+        $provider = $this->credentials ?? throw new CredentialsException('No credentials configured');
+        try {
+            return $provider->getToken();
+        } catch (CredentialsException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            throw new CredentialsException('Credentials provider failed: ' . $e->getMessage(), 0, $e);
         }
     }
 }

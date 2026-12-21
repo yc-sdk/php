@@ -41,7 +41,7 @@ final class ServiceStubTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->stub = new ServiceStub(new Sdk(), 'test.Service', self::TABLE);
+        $this->stub = new ServiceStub(new Sdk(endpointOverrides: ['test' => 'localhost:1']), 'test.Service', self::TABLE);
     }
 
     private function assertMissing(callable $call, string $message, string $field): void
@@ -115,14 +115,13 @@ final class ServiceStubTest extends TestCase
 
     public function testValidRequestReachesStub(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Not implemented yet (subproject 3)');
+        $this->expectException(\YcSdk\Exception\CredentialsException::class);
         $this->stub->unary('Get', (new FileDescriptorProto())->setName('x'), Duration::class, null);
     }
 
     public function testUnknownClassReachesStub(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(\YcSdk\Exception\CredentialsException::class);
         $this->stub->unary('Get', new Timestamp(), Duration::class, null);
     }
 

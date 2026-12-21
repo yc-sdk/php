@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YcSdk;
+
+use YcSdk\Internal\Credentials\ServiceAccountKey;
+use YcSdk\Internal\Credentials\StaticToken;
+
+final class Credentials
+{
+    public static function iamToken(string $token): CredentialsProvider
+    {
+        return new StaticToken($token);
+    }
+
+    /** @param string|array<string, mixed> $key JSON of the authorized key or its decoded array */
+    public static function serviceAccountKey(string|array $key): CredentialsProvider
+    {
+        return ServiceAccountKey::fromJson($key);
+    }
+
+    public static function serviceAccountKeyFile(string $path): CredentialsProvider
+    {
+        $json = @file_get_contents($path);
+        if ($json === false) {
+            throw new Exception\CredentialsException("Cannot read service account key file '$path'");
+        }
+
+        return ServiceAccountKey::fromJson($json);
+    }
+}

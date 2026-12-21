@@ -10,6 +10,7 @@ use Psr\SimpleCache\CacheInterface;
 use YcSdk\Exception\ConfigException;
 use YcSdk\Exception\CredentialsException;
 use YcSdk\Exception\EndpointException;
+use YcSdk\Internal\Credentials\Bindable;
 use YcSdk\Internal\EndpointResolver;
 use YcSdk\Internal\ServiceConfig;
 use YcSdk\Internal\Transport;
@@ -26,6 +27,7 @@ final class Sdk
     /** @var array<string, string> lower-case header names */
     private readonly array $headers;
     private readonly LoggerInterface $logger;
+    private readonly ?CredentialsProvider $credentials;
     private ?Transport $transport = null;
     private ?EndpointResolver $resolver = null;
 
@@ -35,7 +37,7 @@ final class Sdk
      * @param array<string, string> $headers
      */
     public function __construct(
-        private readonly ?CredentialsProvider $credentials = null,
+        ?CredentialsProvider $credentials = null,
         private readonly string $discoveryUrl = self::DEFAULT_DISCOVERY_URL,
         private readonly array $endpointOverrides = [],
         private readonly ?TlsOptions $tls = null,
@@ -57,6 +59,7 @@ final class Sdk
         }
         $this->headers = $lower;
         $this->logger = $logger ?? new NullLogger();
+        $this->credentials = $credentials instanceof Bindable ? $credentials->bind($this) : $credentials;
 
         foreach ($channelOptions as $key => $value) {
             $key = (string) $key;
@@ -117,6 +120,18 @@ final class Sdk
         static $data = require dirname(__DIR__) . '/generated/runtime.php';
 
         return $data;
+    }
+
+    /** @internal */
+    public function cache(): ?CacheInterface
+    {
+        return $this->cache;
+    }
+
+    /** @internal */
+    public function logger(): LoggerInterface
+    {
+        return $this->logger;
     }
 
     /** @internal */

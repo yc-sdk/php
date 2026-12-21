@@ -41,7 +41,12 @@ final class ServiceStubTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->stub = new ServiceStub(new Sdk(endpointOverrides: ['test' => 'localhost:1']), 'test.Service', self::TABLE);
+        $this->stub = new ServiceStub(new Sdk(new class implements \YcSdk\CredentialsProvider { // reaching the token path proves the call got past validation, with no network
+            public function getToken(): string
+            {
+                throw new \YcSdk\Exception\CredentialsException('reached transport');
+            }
+        }, endpointOverrides: ['test' => 'localhost:1']), 'test.Service', self::TABLE);
     }
 
     private function assertMissing(callable $call, string $message, string $field): void

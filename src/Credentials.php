@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace YcSdk;
 
+use YcSdk\Internal\Credentials\DefaultChain;
+use YcSdk\Internal\Credentials\MetadataService;
 use YcSdk\Internal\Credentials\ServiceAccountKey;
 use YcSdk\Internal\Credentials\StaticToken;
 
@@ -28,5 +30,17 @@ final class Credentials
         }
 
         return ServiceAccountKey::fromJson($json);
+    }
+
+    /** Token of the VM / function / container service account; null URL means the standard metadata address. */
+    public static function metadataService(?string $url = null): CredentialsProvider
+    {
+        return new MetadataService($url);
+    }
+
+    /** First working source: YC_IAM_TOKEN, YC_SERVICE_ACCOUNT_KEY_FILE, metadata service; chosen on the first call. */
+    public static function default(): CredentialsProvider
+    {
+        return new DefaultChain();
     }
 }

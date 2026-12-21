@@ -27,7 +27,7 @@ final class Sdk
     /** @var array<string, string> lower-case header names */
     private readonly array $headers;
     private readonly LoggerInterface $logger;
-    private readonly ?CredentialsProvider $credentials;
+    private readonly CredentialsProvider $credentials;
     private ?Transport $transport = null;
     private ?EndpointResolver $resolver = null;
 
@@ -59,6 +59,7 @@ final class Sdk
         }
         $this->headers = $lower;
         $this->logger = $logger ?? new NullLogger();
+        $credentials ??= Credentials::default();
         $this->credentials = $credentials instanceof Bindable ? $credentials->bind($this) : $credentials;
 
         foreach ($channelOptions as $key => $value) {
@@ -152,7 +153,7 @@ final class Sdk
 
     private function token(): string
     {
-        $provider = $this->credentials ?? throw new CredentialsException('No credentials configured');
+        $provider = $this->credentials;
         try {
             return $provider->getToken();
         } catch (CredentialsException $e) {

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace YcSdk\Internal;
 
 use Google\Protobuf\DescriptorPool;
-use Google\Protobuf\Internal\MapField;
 use Google\Protobuf\Internal\Message;
-use Google\Protobuf\RepeatedField;
 use YcSdk\BidiStream;
 use YcSdk\CallOptions;
 use YcSdk\Exception\MissingRequiredFieldException;
@@ -23,7 +21,9 @@ final class ServiceStub
         public readonly Sdk $sdk,
         public readonly string $service,
         private readonly array $required,
-    ) {}
+    ) {
+        $sdk->resolver()->assertResolvable($service);
+    }
 
     /**
      * @template T of Message
@@ -33,7 +33,8 @@ final class ServiceStub
     public function unary(string $method, Message $request, string $response, ?CallOptions $options): Message
     {
         $this->validate($request);
-        $this->notImplemented();
+
+        return $this->sdk->transport()->unary($this->service, $method, $request, $response, $options);
     }
 
     /**
@@ -57,7 +58,8 @@ final class ServiceStub
     public function serverStreaming(string $method, Message $request, string $response, ?CallOptions $options): \Generator
     {
         $this->validate($request);
-        $this->notImplemented();
+
+        return $this->sdk->transport()->serverStreaming($this->service, $method, $request, $response, $options);
     }
 
     /**
@@ -68,7 +70,7 @@ final class ServiceStub
      */
     public function clientStreaming(string $method, iterable $requests, string $response, ?CallOptions $options): Message
     {
-        $this->notImplemented();
+        return $this->sdk->transport()->clientStreaming($this->service, $method, $requests, $response, $options);
     }
 
     /**
@@ -80,7 +82,7 @@ final class ServiceStub
      */
     public function bidiStreaming(string $method, string $request, string $response, ?CallOptions $options): BidiStream
     {
-        $this->notImplemented();
+        return $this->sdk->transport()->bidi($this->service, $method, $request, $response, $options);
     }
 
     /**
@@ -141,7 +143,7 @@ final class ServiceStub
             }
             if ($v instanceof Message) {
                 $this->validate($v);
-            } elseif ($v instanceof RepeatedField || $v instanceof MapField) {
+            } elseif ($v instanceof \Traversable) {
                 foreach ($v as $item) {
                     if ($item instanceof Message) {
                         $this->validate($item);

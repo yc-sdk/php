@@ -3,6 +3,10 @@ includes:
 
 parameters:
     level: max
+    ignoreErrors:
+        # ext-grpc stubs type call results as `object` and requestCall() with required args; the fake server uses the real API
+        - { identifiers: [property.notFound, property.nonObject, return.type], path: tests/Support }
+        - { identifiers: [argument.type, arguments.count, offsetAccess.invalidOffset], path: tests/Support/fake-server.php }
     paths:
         - src
         - tests

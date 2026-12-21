@@ -41,7 +41,12 @@ final class ServiceStubTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->stub = new ServiceStub(new Sdk(), 'test.Service', self::TABLE);
+        $this->stub = new ServiceStub(new Sdk(new class implements \YcSdk\CredentialsProvider { // reaching the token path proves the call got past validation, with no network
+            public function getToken(): string
+            {
+                throw new \YcSdk\Exception\CredentialsException('reached transport');
+            }
+        }, endpointOverrides: ['test' => 'localhost:1']), 'test.Service', self::TABLE);
     }
 
     private function assertMissing(callable $call, string $message, string $field): void
@@ -115,14 +120,13 @@ final class ServiceStubTest extends TestCase
 
     public function testValidRequestReachesStub(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Not implemented yet (subproject 3)');
+        $this->expectException(\YcSdk\Exception\CredentialsException::class);
         $this->stub->unary('Get', (new FileDescriptorProto())->setName('x'), Duration::class, null);
     }
 
     public function testUnknownClassReachesStub(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(\YcSdk\Exception\CredentialsException::class);
         $this->stub->unary('Get', new Timestamp(), Duration::class, null);
     }
 
@@ -148,10 +152,10 @@ final class ServiceStubTest extends TestCase
     {
         try {
             $this->stub->clientStreaming('Up', [new FileDescriptorProto()], Duration::class, null);
-            self::fail('LogicException expected');
-        } catch (\LogicException) {
+            self::fail('CredentialsException expected');
+        } catch (\YcSdk\Exception\CredentialsException) { // got past validation to the transport
         }
-        $this->expectException(\LogicException::class);
+        $this->expectException(\YcSdk\Exception\CredentialsException::class);
         $this->stub->bidiStreaming('Bi', FileDescriptorProto::class, Duration::class, null);
     }
 

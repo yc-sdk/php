@@ -56,6 +56,7 @@ final class GeneratorTest extends TestCase
             $src ?? $this->tmpDir(),
             $out,
             $vendor,
+            $root . '/tools/codegen/endpoints',
         );
 
         return [$g, $out];
@@ -88,6 +89,23 @@ final class GeneratorTest extends TestCase
             file_get_contents("$out/areas.php"),
         );
         self::assertSame(['areas' => 2, 'clients' => 4, 'files' => count(self::snapshot($out))], $stats);
+    }
+
+    public function testRuntimeStreamingMethods(): void
+    {
+        [$g, $out] = $this->generator();
+        $g->run();
+        /** @var array{prefixes: array<string, string>, snapshot: array<string, string>, streaming: list<array{string, string}>} $data */
+        $data = require "$out/runtime.php";
+
+        self::assertSame([], $data['prefixes']);
+        self::assertSame([], $data['snapshot']);
+        self::assertSame([
+            ['yandex.cloud.sample.v1.CasesService', 'Streamed'],
+            ['yandex.cloud.sample.v1.WidgetService', 'Chat'],
+            ['yandex.cloud.sample.v1.WidgetService', 'Upload'],
+            ['yandex.cloud.sample.v1.WidgetService', 'Watch'],
+        ], $data['streaming']);
     }
 
     public function testDeterministic(): void

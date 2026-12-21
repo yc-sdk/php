@@ -24,6 +24,7 @@ try {
         $root . '/src',
         $root . '/generated',
         [$root . '/vendor/google/protobuf/src', $root . '/vendor/google/common-protos/src'],
+        __DIR__ . '/endpoints',
     ))->run();
     printf("Generated %d areas, %d clients, %d files in %.1f s\n", $stats['areas'], $stats['clients'], $stats['files'], microtime(true) - $started);
 } catch (GeneratorException $e) {

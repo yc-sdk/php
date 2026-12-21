@@ -28,7 +28,7 @@ final class ServiceConfigTest extends TestCase
                 ['name' => [new \stdClass()], 'retryPolicy' => self::POLICY],
                 ['name' => [['service' => 's.R', 'method' => 'Stream']]],
             ],
-            'retryThrottling' => ['maxTokens' => 6, 'tokenRatio' => 0.1],
+            'retryThrottling' => ['maxTokens' => 8, 'tokenRatio' => 0.1],
         ], JSON_THROW_ON_ERROR), ServiceConfig::json(new RetryConfig(), [['s.R', 'Stream']]));
     }
 

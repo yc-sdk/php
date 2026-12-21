@@ -81,7 +81,7 @@ final class SdkConfigTest extends TestCase
 
     public function testThrottlingTokens(): void
     {
-        self::assertSame(6, Throttling::Temporary->maxTokens());
+        self::assertSame(8, Throttling::Temporary->maxTokens());
         self::assertSame(100, Throttling::Persistent->maxTokens());
     }
 

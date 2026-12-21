@@ -147,10 +147,10 @@ final class ServiceStubTest extends TestCase
     {
         try {
             $this->stub->clientStreaming('Up', [new FileDescriptorProto()], Duration::class, null);
-            self::fail('LogicException expected');
-        } catch (\LogicException) {
+            self::fail('CredentialsException expected');
+        } catch (\YcSdk\Exception\CredentialsException) { // got past validation to the transport
         }
-        $this->expectException(\LogicException::class);
+        $this->expectException(\YcSdk\Exception\CredentialsException::class);
         $this->stub->bidiStreaming('Bi', FileDescriptorProto::class, Duration::class, null);
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YcSdk\Internal;
 
 use Google\Protobuf\Internal\Message;
+use YcSdk\BidiStream;
 use YcSdk\CallOptions;
 use YcSdk\Exception\ApiException;
 use YcSdk\Exception\UsageException;
@@ -37,6 +38,128 @@ final class Transport
      */
     public function unary(string $service, string $method, Message $request, string $response, ?CallOptions $options, bool $auth = true): Message
     {
+        [$metadata, $requestId, $address, $path, $call] = $this->open($service, $method, $options, $auth, true);
+        /** @var object{message: ?string, metadata: array<string, list<string>>, status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
+        $r = $call->startBatch([
+            \Grpc\OP_SEND_INITIAL_METADATA => $metadata,
+            \Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()],
+            \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
+            \Grpc\OP_RECV_INITIAL_METADATA => true,
+            \Grpc\OP_RECV_MESSAGE => true,
+            \Grpc\OP_RECV_STATUS_ON_CLIENT => true,
+        ]);
+        if ($r->status->code !== 0) {
+            throw ApiException::fromStatus($r->status->code, $r->status->details, $r->metadata, $r->status->metadata, $requestId, $path, $address);
+        }
+        $result = new $response();
+        $result->mergeFromString((string) $r->message);
+
+        return $result;
+    }
+
+    /**
+     * @template T of Message
+     * @param class-string<T> $response
+     * @return \Generator<int, T, mixed, void>
+     */
+    public function serverStreaming(string $service, string $method, Message $request, string $response, ?CallOptions $options): \Generator
+    {
+        [$metadata, $requestId, $address, $path, $call] = $this->open($service, $method, $options, true, false);
+        $call->startBatch([
+            \Grpc\OP_SEND_INITIAL_METADATA => $metadata,
+            \Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()],
+            \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
+        ]);
+
+        return $this->receive($call, $response, $requestId, $path, $address);
+    }
+
+    /**
+     * @template T of Message
+     * @param class-string<T> $response
+     * @return \Generator<int, T, mixed, void>
+     */
+    private function receive(\Grpc\Call $call, string $response, string $requestId, string $path, string $address): \Generator
+    {
+        try {
+            $call->startBatch([\Grpc\OP_RECV_INITIAL_METADATA => true]);
+            while (true) {
+                /** @var object{message: ?string} $m */
+                $m = $call->startBatch([\Grpc\OP_RECV_MESSAGE => true]);
+                if (!\is_string($m->message)) {
+                    break;
+                }
+                $item = new $response();
+                $item->mergeFromString($m->message);
+                yield $item;
+            }
+            /** @var object{status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
+            $r = $call->startBatch([\Grpc\OP_RECV_STATUS_ON_CLIENT => true]);
+            if ($r->status->code !== 0) {
+                throw ApiException::fromStatus($r->status->code, $r->status->details, [], $r->status->metadata, $requestId, $path, $address);
+            }
+        } finally {
+            $call->cancel(); // no-op after a finished call; on break/destroy cancels the stream
+        }
+    }
+
+    /**
+     * @template T of Message
+     * @param iterable<Message> $requests
+     * @param class-string<T> $response
+     * @return T
+     */
+    public function clientStreaming(string $service, string $method, iterable $requests, string $response, ?CallOptions $options): Message
+    {
+        [$metadata, $requestId, $address, $path, $call] = $this->open($service, $method, $options, true, false);
+        try {
+            $call->startBatch([\Grpc\OP_SEND_INITIAL_METADATA => $metadata]);
+            foreach ($requests as $request) {
+                $call->startBatch([\Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()]]);
+            }
+            /** @var object{message: ?string, metadata: array<string, list<string>>, status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
+            $r = $call->startBatch([
+                \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
+                \Grpc\OP_RECV_INITIAL_METADATA => true,
+                \Grpc\OP_RECV_MESSAGE => true,
+                \Grpc\OP_RECV_STATUS_ON_CLIENT => true,
+            ]);
+        } catch (\Throwable $e) {
+            $call->cancel();
+            throw $e;
+        }
+        if ($r->status->code !== 0) {
+            throw ApiException::fromStatus($r->status->code, $r->status->details, $r->metadata, $r->status->metadata, $requestId, $path, $address);
+        }
+        $result = new $response();
+        $result->mergeFromString((string) $r->message);
+
+        return $result;
+    }
+
+    /**
+     * @template Q of Message
+     * @template T of Message
+     * @param class-string<Q> $request only carries the request type for static analysis
+     * @param class-string<T> $response
+     * @return BidiStream<Q, T>
+     */
+    public function bidi(string $service, string $method, string $request, string $response, ?CallOptions $options): BidiStream
+    {
+        [$metadata, $requestId, $address, $path, $call] = $this->open($service, $method, $options, true, false);
+        $call->startBatch([\Grpc\OP_SEND_INITIAL_METADATA => $metadata]);
+
+        return new BidiStream(
+            $call,
+            $response,
+            static fn(int $code, string $details, array $initial, array $trailers): ApiException => ApiException::fromStatus($code, $details, $initial, $trailers, $requestId, $path, $address),
+            $request,
+        );
+    }
+
+    /** @return array{array<string, list<string>>, string, string, string, \Grpc\Call} metadata, request id, address, path, call */
+    private function open(string $service, string $method, ?CallOptions $options, bool $auth, bool $idempotent): array
+    {
         $custom = self::customHeaders($options);
         $address = $this->resolver->resolve($service, $method);
         $path = "/$service/$method";
@@ -50,7 +173,9 @@ final class Transport
         }
         $requestId = $metadata['x-request-id'][0] ??= Uuid::v4();
         $metadata['x-client-trace-id'] ??= [Uuid::v4()];
-        $metadata['idempotency-key'] = [$options->idempotencyKey ?? Uuid::v4()];
+        if ($idempotent) {
+            $metadata['idempotency-key'] = [$options->idempotencyKey ?? Uuid::v4()];
+        }
         if ($auth) {
             $metadata['authorization'] = ['Bearer ' . ($this->token)()];
         }
@@ -60,31 +185,7 @@ final class Transport
             ? \Grpc\Timeval::infFuture()
             : \Grpc\Timeval::now()->add(new \Grpc\Timeval((int) round($timeout * 1e6)));
 
-        $call = new \Grpc\Call($this->channel($address), $path, $deadline);
-        /** @var object{message: ?string, metadata: array<string, list<string>>, status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
-        $r = $call->startBatch([
-            \Grpc\OP_SEND_INITIAL_METADATA => $metadata,
-            \Grpc\OP_SEND_MESSAGE => ['message' => $request->serializeToString()],
-            \Grpc\OP_SEND_CLOSE_FROM_CLIENT => true,
-            \Grpc\OP_RECV_INITIAL_METADATA => true,
-            \Grpc\OP_RECV_MESSAGE => true,
-            \Grpc\OP_RECV_STATUS_ON_CLIENT => true,
-        ]);
-        if ($r->status->code !== 0) {
-            throw ApiException::fromStatus(
-                $r->status->code,
-                $r->status->details,
-                $r->metadata,
-                $r->status->metadata,
-                $requestId,
-                $path,
-                $address,
-            );
-        }
-        $result = new $response();
-        $result->mergeFromString((string) $r->message);
-
-        return $result;
+        return [$metadata, $requestId, $address, $path, new \Grpc\Call($this->channel($address), $path, $deadline)];
     }
 
     /** @return array<string, string> lower-cased call headers */

@@ -90,6 +90,31 @@ final class DefaultChainTest extends TestCase
         self::assertSame('t', $c->getToken());
     }
 
+    public function testFailingKeyExchangeDoesNotFallThrough(): void
+    {
+        $this->grpc = FakeServer::start('iam');
+        $metadata = $this->metadata();
+        putenv('YC_SERVICE_ACCOUNT_KEY_FILE=' . $this->keyFile());
+        $sdk = new Sdk(
+            credentials: new DefaultChain($metadata),
+            endpointOverrides: ['yandex.cloud.iam' => $this->grpc->address()],
+            tls: new TlsOptions(rootCerts: FakeServer::rootCert()),
+            headers: ['x-fail' => '1'],
+        );
+        $c = (new \ReflectionProperty($sdk, 'credentials'))->getValue($sdk);
+        self::assertInstanceOf(CredentialsProvider::class, $c);
+        for ($i = 0; $i < 2; ++$i) {
+            try {
+                $c->getToken();
+                self::fail('CredentialsException expected');
+            } catch (CredentialsException) {
+            }
+        }
+        self::assertCount(2, $this->grpc->calls());
+        self::assertNotNull($this->http);
+        self::assertSame([], $this->http->requests());
+    }
+
     public function testBrokenKeyFileSkipped(): void
     {
         putenv('YC_SERVICE_ACCOUNT_KEY_FILE=/nonexistent/key.json');

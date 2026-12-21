@@ -43,8 +43,18 @@ final class DefaultChain implements CredentialsProvider, Bindable
         foreach ($sources as $name => $make) {
             try {
                 $provider = $make();
+            } catch (CredentialsException $e) {
+                $tried[] = "$name: " . $e->getMessage();
+                continue;
+            }
+            if (!$provider instanceof MetadataService) { // a configured source is chosen; its errors propagate
+                $this->chosen = $provider;
+
+                return $provider->getToken();
+            }
+            try {
                 $token = $provider->getToken();
-            } catch (\Throwable $e) {
+            } catch (CredentialsException $e) {
                 $tried[] = "$name: " . $e->getMessage();
                 continue;
             }

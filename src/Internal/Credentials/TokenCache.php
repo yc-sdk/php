@@ -19,7 +19,7 @@ final class TokenCache
 
     public function __construct(string $source, private readonly ?CacheInterface $cache, private readonly LoggerInterface $logger)
     {
-        $this->key = 'yc-sdk.token.' . hash('sha256', $source);
+        $this->key = 'yc_sdk.token.' . substr(hash('sha256', $source), 0, 32);
     }
 
     /** @param \Closure(): array{string, int} $fetch [token, expiresAt unix seconds] */

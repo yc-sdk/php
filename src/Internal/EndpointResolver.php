@@ -99,7 +99,7 @@ final class EndpointResolver
     /** @return array<string, string> */
     private function loadTable(): array
     {
-        $key = 'yc-sdk.endpoints.' . hash('sha256', $this->discoveryUrl);
+        $key = 'yc_sdk.endpoints.' . substr(hash('sha256', $this->discoveryUrl), 0, 32);
         if ($this->cache !== null) {
             try {
                 $hit = $this->cache->get($key);

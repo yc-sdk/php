@@ -11,6 +11,7 @@ use YcSdk\Exception\ConfigException;
 use YcSdk\Exception\CredentialsException;
 use YcSdk\Exception\EndpointException;
 use YcSdk\Internal\Credentials\Bindable;
+use YcSdk\Internal\Discovery;
 use YcSdk\Internal\EndpointResolver;
 use YcSdk\Internal\ServiceConfig;
 use YcSdk\Internal\Transport;
@@ -145,7 +146,7 @@ final class Sdk
             $this->endpointOverrides,
             $data['prefixes'],
             $data['snapshot'],
-            static fn(): array => throw new EndpointException('Discovery is not wired yet'),
+            fn(): array => Discovery::fetch($this->transport()),
             $this->cache,
             $this->logger,
         );

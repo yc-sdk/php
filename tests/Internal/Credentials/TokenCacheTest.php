@@ -93,7 +93,8 @@ final class TokenCacheTest extends TestCase
         $c1->token($f);
         self::assertSame('tok-secret', $c2->token($f));
         self::assertSame(1, $n->n);
-        $key = 'yc-sdk.token.' . hash('sha256', 'kid1');
+        $key = 'yc_sdk.token.' . substr(hash('sha256', 'kid1'), 0, 32);
+        self::assertMatchesRegularExpression('/^[A-Za-z0-9_.]{1,64}$/D', $key, 'PSR-16 guaranteed key alphabet and length');
         self::assertArrayHasKey($key, $cache->data);
         self::assertEqualsWithDelta(3300, $cache->ttl[$key], 1);
         self::assertStringNotContainsString('tok-secret', $key);
@@ -104,7 +105,7 @@ final class TokenCacheTest extends TestCase
     {
         foreach ([false, 'x', ['token' => 1]] as $garbage) {
             $cache = new ArrayCache();
-            $cache->data['yc-sdk.token.' . hash('sha256', 'kid1')] = $garbage;
+            $cache->data['yc_sdk.token.' . substr(hash('sha256', 'kid1'), 0, 32)] = $garbage;
             [$c, $f, $n] = $this->make(3600, $cache);
             self::assertSame('tok-secret', $c->token($f));
             self::assertSame(1, $n->n);

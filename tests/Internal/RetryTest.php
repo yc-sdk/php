@@ -13,7 +13,6 @@ use YcSdk\MethodRetry;
 use YcSdk\RetryConfig;
 use YcSdk\Sdk;
 use YcSdk\Tests\Support\FakeServer;
-use YcSdk\Throttling;
 use YcSdk\TlsOptions;
 
 final class RetryTest extends TestCase
@@ -61,10 +60,9 @@ final class RetryTest extends TestCase
         return count($this->server->calls()) - $before;
     }
 
-    // Persistent throttling (100 tokens) in tests that need all 4 attempts: with Temporary (6) C-core stops after 3 failures.
     public function testRetriesUntilSuccess(): void
     {
-        self::assertSame('ping', $this->call($this->sdk(new RetryConfig(Throttling::Persistent)), 3)->getValue());
+        self::assertSame('ping', $this->call($this->sdk(), 3)->getValue());
         $calls = $this->server->calls();
         self::assertCount(4, $calls);
         self::assertCount(1, array_unique(array_map(static fn(array $c): string => $c['metadata']['x-request-id'][0], $calls)));
@@ -74,7 +72,7 @@ final class RetryTest extends TestCase
     public function testExhausted(): void
     {
         try {
-            $this->call($this->sdk(new RetryConfig(Throttling::Persistent)), 4);
+            $this->call($this->sdk(), 4);
             self::fail('ApiException expected');
         } catch (ApiException $e) {
             self::assertSame(14, $e->getCode());
@@ -120,13 +118,13 @@ final class RetryTest extends TestCase
     public function testTemporaryBudget(): void
     {
         $sdk = $this->sdk();
-        self::assertSame(3, $this->attempts($sdk, 99));
+        self::assertSame(4, $this->attempts($sdk, 99));
         self::assertSame(1, $this->attempts($sdk, 99));
     }
 
     public function testBudgetSharedBetweenSdks(): void
     {
-        self::assertSame(3, $this->attempts($this->sdk(), 99));
+        self::assertSame(4, $this->attempts($this->sdk(), 99));
         self::assertSame(1, $this->attempts($this->sdk(), 99));
     }
 }

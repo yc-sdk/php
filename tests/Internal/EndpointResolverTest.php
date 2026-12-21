@@ -95,14 +95,15 @@ final class EndpointResolverTest extends TestCase
         $r = $this->resolver([], $p, [], ['compute' => 'zzz:9'], cache: $cache);
         self::assertSame('c:1', $r->resolve('yandex.cloud.compute.v1.A', 'X'));
         self::assertSame([1, 0], [$first, $this->calls]);
-        $key = 'yc-sdk.endpoints.' . hash('sha256', 'api.cloud.yandex.net:443');
+        $key = 'yc_sdk.endpoints.' . substr(hash('sha256', 'api.cloud.yandex.net:443'), 0, 32);
+        self::assertMatchesRegularExpression('/^[A-Za-z0-9_.]{1,64}$/D', $key, 'PSR-16 guaranteed key alphabet and length');
         self::assertSame(['compute' => 'c:1'], $cache->data[$key]);
         self::assertSame(3600, $cache->ttl[$key]);
     }
 
     public function testGarbageDiscoveryCacheIsMiss(): void
     {
-        $key = 'yc-sdk.endpoints.' . hash('sha256', 'api.cloud.yandex.net:443');
+        $key = 'yc_sdk.endpoints.' . substr(hash('sha256', 'api.cloud.yandex.net:443'), 0, 32);
         foreach ([false, 'str'] as $garbage) {
             $cache = new ArrayCache();
             $cache->data[$key] = $garbage;

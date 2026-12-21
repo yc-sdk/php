@@ -80,7 +80,7 @@ final class MetadataServiceTest extends TestCase
         self::assertInstanceOf(\YcSdk\CredentialsProvider::class, $c);
         self::assertSame($c->getToken(), $c->getToken());
         self::assertCount(1, $s->requests());
-        $stored = $cache->get('yc-sdk.token.' . hash('sha256', $url));
+        $stored = $cache->get('yc_sdk.token.' . substr(hash('sha256', $url), 0, 32));
         self::assertIsArray($stored);
         self::assertSame('m', $stored['token']);
     }

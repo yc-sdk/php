@@ -13,11 +13,16 @@
         "php": "^8.3",
         "php-64bit": "*",
         "ext-grpc": "*",
+        "ext-openssl": "*",
         "google/common-protos": "^4.15",
-        "google/protobuf": "^5.37"
+        "google/protobuf": "^5.37",
+        "psr/log": "^3",
+        "psr/simple-cache": "^3"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3",
+        "open-telemetry/api": "^1",
+        "open-telemetry/sdk": "^1",
         "phpstan/phpstan": "^2",
         "phpunit/phpunit": "^12"
     },
@@ -39,5 +44,9 @@
         "generate": "@php tools/codegen/generate.php",
         "lint": ["php-cs-fixer fix --dry-run --diff", "phpstan analyse --memory-limit=2G"],
         "fix": "php-cs-fixer fix"
+    },
+    "suggest": {
+        "ext-protobuf": "Faster protobuf, same API",
+        "open-telemetry/api": "Client spans for RPCs, see tracing"
     }
 }

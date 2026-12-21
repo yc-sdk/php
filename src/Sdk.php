@@ -4,4 +4,96 @@ declare(strict_types=1);
 
 namespace YcSdk;
 
-final class Sdk {}
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Psr\SimpleCache\CacheInterface;
+use YcSdk\Exception\ConfigException;
+
+final class Sdk
+{
+    public const DEFAULT_DISCOVERY_URL = 'api.cloud.yandex.net:443';
+
+    private const FORBIDDEN_CHANNEL_OPTIONS = [
+        'credentials', 'force_new', 'grpc.service_config',
+        'grpc.service_config_disable_resolution', 'grpc.enable_retries',
+    ];
+
+    /** @var array<string, string> lower-case header names */
+    private readonly array $headers;
+    private readonly LoggerInterface $logger;
+
+    /**
+     * @param array<string, string> $endpointOverrides
+     * @param array<string, int|string> $channelOptions
+     * @param array<string, string> $headers
+     */
+    public function __construct(
+        private readonly ?CredentialsProvider $credentials = null,
+        private readonly string $discoveryUrl = self::DEFAULT_DISCOVERY_URL,
+        private readonly array $endpointOverrides = [],
+        private readonly ?TlsOptions $tls = null,
+        private readonly array $channelOptions = [],
+        array $headers = [],
+        private readonly RetryConfig $retry = new RetryConfig(),
+        private readonly float $pollInterval = 1.0,
+        private readonly ?CacheInterface $cache = null,
+        ?LoggerInterface $logger = null,
+        private readonly bool $tracing = false,
+    ) {
+        $lower = [];
+        foreach ($headers as $name => $value) {
+            $name = strtolower((string) $name);
+            if ($name === 'authorization' || str_ends_with($name, '-bin')) {
+                throw new ConfigException("header '$name' is not allowed in headers");
+            }
+            $lower[$name] = $value;
+        }
+        $this->headers = $lower;
+        $this->logger = $logger ?? new NullLogger();
+
+        foreach ($channelOptions as $key => $value) {
+            $key = (string) $key;
+            if (in_array($key, self::FORBIDDEN_CHANNEL_OPTIONS, true) || str_starts_with($key, 'grpc.internal.')) {
+                throw new ConfigException("channelOptions: '$key' is managed by the SDK");
+            }
+            if (!is_int($value) && !is_string($value)) { // @phpstan-ignore booleanAnd.alwaysFalse, function.alreadyNarrowedType
+                throw new ConfigException("channelOptions: value of '$key' must be int or string");
+            }
+        }
+
+        foreach ($retry->methods as $key => $m) {
+            $key = (string) $key;
+            if (preg_match('/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+(\/[A-Za-z_]\w*)?$/', $key) !== 1) {
+                throw new ConfigException("retry: bad method key '$key', expected 'package.Service' or 'package.Service/Method'");
+            }
+            if ($m->maxAttempts !== null && ($m->maxAttempts < 1 || $m->maxAttempts > 5)) {
+                throw new ConfigException("retry '$key': maxAttempts must be 1..5");
+            }
+            if ($m->initialBackoff !== null && $m->initialBackoff <= 0) {
+                throw new ConfigException("retry '$key': initialBackoff must be > 0");
+            }
+            if ($m->maxBackoff !== null && $m->maxBackoff <= 0) {
+                throw new ConfigException("retry '$key': maxBackoff must be > 0");
+            }
+            foreach ($m->codes ?? [] as $code) {
+                if ($code < 0 || $code > 16) {
+                    throw new ConfigException("retry '$key': unknown gRPC status code $code");
+                }
+            }
+        }
+
+        foreach ($endpointOverrides as $prefix => $addr) {
+            if (preg_match('/^[^\s:]+:\d+$/', $addr) !== 1) {
+                throw new ConfigException("endpointOverrides['$prefix']: '$addr' is not host:port");
+            }
+        }
+
+        if ($pollInterval <= 0) {
+            throw new ConfigException('pollInterval must be > 0');
+        }
+
+        if ($tracing && !interface_exists(\OpenTelemetry\API\Trace\TracerProviderInterface::class)) {
+            throw new ConfigException('tracing requires open-telemetry/api: composer require open-telemetry/api');
+        }
+    }
+}

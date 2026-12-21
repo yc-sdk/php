@@ -3,6 +3,9 @@ includes:
 
 parameters:
     level: max
+    ignoreErrors:
+        # Sdk config is stored now and read by later core tasks; remove when all are read
+        - { identifier: property.onlyWritten, path: src/Sdk.php }
     paths:
         - src
         - tests

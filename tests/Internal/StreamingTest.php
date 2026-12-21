@@ -149,6 +149,7 @@ final class StreamingTest extends TestCase
             self::fail('ApiException expected');
         } catch (ApiException $e) {
             self::assertSame(13, $e->getCode());
+            self::assertSame("st1", $e->serverTraceId);
         }
     }
 

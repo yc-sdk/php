@@ -9,16 +9,27 @@ use YcSdk\CredentialsProvider;
 use YcSdk\Exception\CredentialsException;
 use YcSdk\Sdk;
 
-/** @internal */
+/**
+ * @internal
+ *
+ * In probe mode (used by the default chain) the very first request gets a 1 s timeout and no retries on a network
+ * error: off-cloud the metadata address usually drops packets, and 5 attempts would cost ~11.5 s on every call.
+ * Once the service has answered at all, requests are retried as usual.
+ */
 final class MetadataService implements CredentialsProvider, Bindable
 {
     public const DEFAULT_URL = 'http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token';
     private const ATTEMPTS = 5;
+    private const TIMEOUT = 2;
+    private const PROBE_TIMEOUT = 1;
+    private const NO_RESPONSE = 'retry:request failed';
 
     private readonly string $url;
     private readonly TokenCache $cache;
+    private bool $answered = false;
+    private bool $unreachable = false;
 
-    public function __construct(?string $url = null, ?Sdk $sdk = null)
+    public function __construct(?string $url = null, ?Sdk $sdk = null, private readonly bool $probe = false)
     {
         $this->url = $url ?? self::DEFAULT_URL;
         $this->cache = new TokenCache($this->url, $sdk?->cache(), $sdk?->logger() ?? new NullLogger());
@@ -26,7 +37,13 @@ final class MetadataService implements CredentialsProvider, Bindable
 
     public function bind(Sdk $sdk): CredentialsProvider
     {
-        return new self($this->url, $sdk);
+        return new self($this->url, $sdk, $this->probe);
+    }
+
+    /** True once a probe-mode first request failed without any HTTP response. */
+    public function unreachable(): bool
+    {
+        return $this->unreachable;
     }
 
     public function getToken(): string
@@ -37,11 +54,16 @@ final class MetadataService implements CredentialsProvider, Bindable
                 if ($n > 0) {
                     usleep((int) (100_000 * 2 ** ($n - 1)));
                 }
-                $r = $this->request();
+                $probing = $this->probe && !$this->answered;
+                $r = $this->request($probing ? self::PROBE_TIMEOUT : self::TIMEOUT);
                 if (\is_array($r)) {
                     return $r;
                 }
                 $error = $r;
+                if ($probing && $error === self::NO_RESPONSE) {
+                    $this->unreachable = true;
+                    break;
+                }
                 if (!str_starts_with($error, 'retry:')) {
                     break;
                 }
@@ -52,20 +74,21 @@ final class MetadataService implements CredentialsProvider, Bindable
     }
 
     /** @return array{string, int}|string token and expiry, or an error ("retry:" prefix means retryable) */
-    private function request(): array|string
+    private function request(int $timeout): array|string
     {
         $ctx = stream_context_create(['http' => [
             'method' => 'GET',
             'header' => "Metadata-Flavor: Google\r\n",
-            'timeout' => 2,
+            'timeout' => $timeout,
             'ignore_errors' => true,
         ]]);
         $body = @file_get_contents($this->url, false, $ctx);
         $headers = \function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : ($http_response_header ?? null); // @phpstan-ignore nullCoalesce.variable
         $first = \is_array($headers) ? ($headers[0] ?? null) : null;
         if ($body === false || !\is_string($first) || preg_match('{^HTTP/\S+ (\d{3})}', $first, $m) !== 1) {
-            return 'retry:request failed';
+            return self::NO_RESPONSE;
         }
+        $this->answered = true;
         $status = (int) $m[1];
         if ($status >= 500) {
             return "retry:HTTP $status";

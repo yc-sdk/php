@@ -134,6 +134,38 @@ final class DefaultChainTest extends TestCase
         }
     }
 
+    public function testUnreachableMetadataIsProbedOnce(): void
+    {
+        $chain = new DefaultChain($this->closedPort());
+        $start = microtime(true);
+        try {
+            $chain->getToken();
+            self::fail('CredentialsException expected');
+        } catch (CredentialsException $e) {
+            self::assertStringContainsString('request failed', $e->getMessage());
+        }
+        self::assertLessThan(0.5, microtime(true) - $start, 'no retries for an unreachable metadata service');
+
+        $start = microtime(true);
+        try {
+            $chain->getToken();
+            self::fail('CredentialsException expected');
+        } catch (CredentialsException $e) {
+            self::assertStringContainsString('not reachable (probed once)', $e->getMessage());
+        }
+        self::assertLessThan(0.05, microtime(true) - $start);
+
+        putenv('YC_IAM_TOKEN=e');
+        self::assertSame('e', $chain->getToken(), 'env sources are re-read after a failed probe');
+    }
+
+    public function testReachableMetadataRetries5xx(): void
+    {
+        $this->http = HttpServer::start(__DIR__ . '/../../Support/metadata-router.php', ['fail' => 2]);
+        self::assertSame('m', (new DefaultChain($this->http->url('/token')))->getToken());
+        self::assertCount(3, $this->http->requests());
+    }
+
     public function testSourceIsRemembered(): void
     {
         $chain = new DefaultChain($this->closedPort());

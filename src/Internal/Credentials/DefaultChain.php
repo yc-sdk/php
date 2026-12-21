@@ -9,10 +9,15 @@ use YcSdk\CredentialsProvider;
 use YcSdk\Exception\CredentialsException;
 use YcSdk\Sdk;
 
-/** @internal YC_IAM_TOKEN, then YC_SERVICE_ACCOUNT_KEY_FILE, then the metadata service; the first that yields a token is remembered */
+/**
+ * @internal YC_IAM_TOKEN, then YC_SERVICE_ACCOUNT_KEY_FILE, then the metadata service; the first that yields a token is
+ * remembered. The metadata service is probed once (MetadataService probe mode); if it is unreachable, it is skipped
+ * for the life of the chain, so off-cloud calls fail fast while env sources are still re-read on every call.
+ */
 final class DefaultChain implements CredentialsProvider, Bindable
 {
     private ?CredentialsProvider $chosen = null;
+    private ?MetadataService $metadata = null;
 
     public function __construct(private readonly ?string $metadataUrl = null, private readonly ?Sdk $sdk = null) {}
 
@@ -37,7 +42,11 @@ final class DefaultChain implements CredentialsProvider, Bindable
 
                 return $f === false || $f === '' ? throw new CredentialsException('not set') : $this->bound(Credentials::serviceAccountKeyFile($f));
             },
-            'metadata service' => fn(): CredentialsProvider => $this->bound(new MetadataService($this->metadataUrl)),
+            'metadata service' => function (): CredentialsProvider {
+                $m = $this->metadata ??= new MetadataService($this->metadataUrl, $this->sdk, probe: true);
+
+                return $m->unreachable() ? throw new CredentialsException('not reachable (probed once)') : $m;
+            },
         ];
         $tried = [];
         foreach ($sources as $name => $make) {

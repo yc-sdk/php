@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace YcSdk\Codegen;
 
+use YcSdk\Codegen\Model\Kind;
+
 /** Runs the whole pipeline (design 2.3); touches the output directory only after every check passed. */
 final class Generator
 {
@@ -18,6 +20,7 @@ final class Generator
         private readonly string $srcDir,
         private readonly string $outDir,
         private readonly array $vendorClassDirs,
+        private readonly string $endpointsDir,
     ) {}
 
     /** @return array{areas: int, clients: int, files: int} */
@@ -37,11 +40,13 @@ final class Generator
             self::assertGoogleMetadata("$tmp/areas");
 
             $names = self::generatedNames($tmp);
-            $clients = $this->clients($set, $targets, $tmp, $names);
+            $streaming = [];
+            $clients = $this->clients($set, $targets, $tmp, $names, $streaming);
             $this->assertNoSrcCollisions($names);
 
             $graph = AreaGraph::build($set, $targets);
-            $this->replace($tmp, AreaGraph::render($graph));
+            $endpoints = RuntimeData::loadEndpoints($this->endpointsDir);
+            $this->replace($tmp, AreaGraph::render($graph), RuntimeData::render($endpoints['prefixes'], $endpoints['snapshot'], $streaming));
 
             return ['areas' => count($graph), 'clients' => $clients, 'files' => self::countFiles($this->outDir)];
         } finally {
@@ -67,8 +72,9 @@ final class Generator
     /**
      * @param list<string> $targets
      * @param array<string, string> $names
+     * @param list<array{string, string}> $streaming
      */
-    private function clients(\Google\Protobuf\Internal\FileDescriptorSet $set, array $targets, string $tmp, array &$names): int
+    private function clients(\Google\Protobuf\Internal\FileDescriptorSet $set, array $targets, string $tmp, array &$names, array &$streaming): int
     {
         $index = new Index($set);
         $classMap = ClassMap::scan(["$tmp/core", "$tmp/areas", ...$this->vendorClassDirs]);
@@ -87,6 +93,11 @@ final class Generator
                 self::mkdir($dir);
                 if (file_put_contents("$tmp/$root/$rel.php", ClientEmitter::emit($client, $tables->table($client->requestProtos))) === false) {
                     throw new GeneratorException("Cannot write $tmp/$root/$rel.php");
+                }
+                foreach ($client->methods as $m) {
+                    if (in_array($m->kind, [Kind::ServerStreaming, Kind::ClientStreaming, Kind::Bidi], true)) {
+                        $streaming[] = [$client->service, $m->rpc];
+                    }
                 }
                 $n++;
             }
@@ -143,7 +154,7 @@ final class Generator
     }
 
     /** Stage next to outDir (same filesystem), then swap with rename(): outDir is never half-written. */
-    private function replace(string $tmp, string $areasPhp): void
+    private function replace(string $tmp, string $areasPhp, string $runtimePhp): void
     {
         $out = rtrim($this->outDir, '/');
         $suffix = bin2hex(random_bytes(6));
@@ -156,6 +167,9 @@ final class Generator
             }
             if (file_put_contents("$staged/areas.php", $areasPhp) === false) {
                 throw new GeneratorException("Cannot write $staged/areas.php");
+            }
+            if (file_put_contents("$staged/runtime.php", $runtimePhp) === false) {
+                throw new GeneratorException("Cannot write $staged/runtime.php");
             }
             $hadOld = file_exists($out);
             if ($hadOld && !rename($out, $aside)) {

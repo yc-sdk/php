@@ -6,17 +6,8 @@ namespace YcSdk\Exception;
 
 use Google\Protobuf\Any;
 use Google\Protobuf\Internal\Message;
-use Google\Rpc\BadRequest;
-use Google\Rpc\DebugInfo;
-use Google\Rpc\ErrorInfo;
-use Google\Rpc\Help;
-use Google\Rpc\LocalizedMessage;
-use Google\Rpc\PreconditionFailure;
-use Google\Rpc\QuotaFailure;
-use Google\Rpc\RequestInfo;
-use Google\Rpc\ResourceInfo;
-use Google\Rpc\RetryInfo;
 use Google\Rpc\Status;
+use YcSdk\Internal\StatusDetails;
 
 /** Non-OK gRPC status of an API call. */
 final class ApiException extends YcException
@@ -24,20 +15,6 @@ final class ApiException extends YcException
     public const NAMES = ['OK', 'CANCELLED', 'UNKNOWN', 'INVALID_ARGUMENT', 'DEADLINE_EXCEEDED', 'NOT_FOUND', 'ALREADY_EXISTS',
         'PERMISSION_DENIED', 'RESOURCE_EXHAUSTED', 'FAILED_PRECONDITION', 'ABORTED', 'OUT_OF_RANGE', 'UNIMPLEMENTED',
         'INTERNAL', 'UNAVAILABLE', 'DATA_LOSS', 'UNAUTHENTICATED'];
-
-    /** Detail types from google/rpc/error_details.proto, keyed by type_url. */
-    private const DETAIL_CLASSES = [
-        'type.googleapis.com/google.rpc.ErrorInfo' => ErrorInfo::class,
-        'type.googleapis.com/google.rpc.RetryInfo' => RetryInfo::class,
-        'type.googleapis.com/google.rpc.DebugInfo' => DebugInfo::class,
-        'type.googleapis.com/google.rpc.QuotaFailure' => QuotaFailure::class,
-        'type.googleapis.com/google.rpc.PreconditionFailure' => PreconditionFailure::class,
-        'type.googleapis.com/google.rpc.BadRequest' => BadRequest::class,
-        'type.googleapis.com/google.rpc.RequestInfo' => RequestInfo::class,
-        'type.googleapis.com/google.rpc.ResourceInfo' => ResourceInfo::class,
-        'type.googleapis.com/google.rpc.Help' => Help::class,
-        'type.googleapis.com/google.rpc.LocalizedMessage' => LocalizedMessage::class,
-    ];
 
     /** @param list<Any> $anyDetails */
     public function __construct(
@@ -67,22 +44,7 @@ final class ApiException extends YcException
     /** @return list<Message> */
     public function decodedDetails(): array
     {
-        $decoded = [];
-        foreach ($this->anyDetails as $any) {
-            $class = self::DETAIL_CLASSES[$any->getTypeUrl()] ?? null;
-            if ($class === null) {
-                continue;
-            }
-            $message = new $class();
-            try {
-                $message->mergeFromString($any->getValue());
-            } catch (\Exception) {
-                continue; // malformed detail is skipped
-            }
-            $decoded[] = $message;
-        }
-
-        return $decoded;
+        return StatusDetails::decode($this->anyDetails);
     }
 
     /**

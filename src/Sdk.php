@@ -126,6 +126,12 @@ final class Sdk
     }
 
     /** @internal */
+    public function pollInterval(): float
+    {
+        return $this->pollInterval;
+    }
+
+    /** @internal */
     public function transport(): Transport
     {
         return $this->transport ??= new Transport($this->resolver(), $this->token(...), $this->tls, $this->channelOptions, ServiceConfig::json($this->retry, self::runtime()['streaming']), $this->headers, $this->tracing ? new Tracing() : null);

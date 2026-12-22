@@ -79,6 +79,12 @@ final class SdkConfigTest extends TestCase
         );
     }
 
+    public function testPollIntervalGetter(): void
+    {
+        self::assertSame(0.25, (new Sdk(pollInterval: 0.25))->pollInterval());
+        self::assertSame(1.0, (new Sdk())->pollInterval());
+    }
+
     public function testThrottlingTokens(): void
     {
         self::assertSame(8, Throttling::Temporary->maxTokens());

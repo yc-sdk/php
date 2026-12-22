@@ -68,6 +68,10 @@ return [
             case 'no-response':
                 $o->setDone(true);
                 break;
+            case 'deadline':
+                $call->finish(4, 'deadline');
+
+                return;
             case 'gone':
                 $call->finish(5, 'not found');
 

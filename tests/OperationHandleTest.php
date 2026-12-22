@@ -8,6 +8,7 @@ use Google\Protobuf\Any;
 use Google\Rpc\ErrorInfo;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use YcSdk\CallOptions;
 use YcSdk\Credentials;
 use YcSdk\Exception\ApiException;
 use YcSdk\Exception\OperationException;
@@ -154,6 +155,31 @@ final class OperationHandleTest extends TestCase
         self::assertLessThan(0.8, microtime(true) - $t);
     }
 
+    public function testGetDeadlineWithoutTimeoutPropagates(): void
+    {
+        $this->expectException(ApiException::class);
+        $this->expectExceptionCode(4);
+        $this->create('deadline')->wait();
+    }
+
+    public function testTypedWaitIsNonNull(): void
+    {
+        // No null-check: PHPStan max flags a regression to `Network|null`.
+        $id = (new NetworkClient($this->sdk()))->create(folderId: 'f', name: 'done-now')->wait()->getId();
+        self::assertSame('net1', $id);
+    }
+
+    public function testCancelKeepsHeaders(): void
+    {
+        $c = $this->create('never')->cancel(new CallOptions(headers: ['x-trace' => 'abc']));
+        self::assertTrue($c->done());
+        $calls = array_values(array_filter(
+            $this->server->calls(),
+            static fn(array $c): bool => $c['method'] === '/yandex.cloud.operation.OperationService/Cancel',
+        ));
+        self::assertSame(['abc'], $calls[0]['metadata']['x-trace']);
+    }
+
     public function testGetErrorPropagates(): void
     {
         $this->expectException(ApiException::class);
@@ -168,6 +194,9 @@ final class OperationHandleTest extends TestCase
         yield 'interval -1' => [-1.0, null];
         yield 'timeout 0' => [null, 0.0];
         yield 'timeout -1' => [null, -1.0];
+        yield 'interval NAN' => [NAN, null];
+        yield 'interval INF' => [INF, null];
+        yield 'timeout NAN' => [null, NAN];
     }
 
     #[DataProvider('invalidWaitArguments')]

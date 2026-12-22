@@ -116,7 +116,7 @@ final class Sdk
             throw new ConfigException("discoveryUrl: '$discoveryUrl' is not host:port");
         }
 
-        if ($pollInterval <= 0) {
+        if (!($pollInterval > 0 && is_finite($pollInterval))) {
             throw new ConfigException('pollInterval must be > 0');
         }
 

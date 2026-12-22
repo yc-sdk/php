@@ -17,11 +17,13 @@ final class CleanupTest extends TestCase
     private const KEY = 'yc-sdk/yc-sdk';
 
     private string $root;
+    private string $vendor;
     private BufferIO $io;
 
     protected function setUp(): void
     {
-        $this->root = sys_get_temp_dir() . '/yc-cleanup-' . bin2hex(random_bytes(6));
+        $this->vendor = sys_get_temp_dir() . '/yc-cleanup-' . bin2hex(random_bytes(6));
+        $this->root = $this->vendor . '/yc-sdk/yc-sdk';
         mkdir($this->root . '/generated', recursive: true);
         file_put_contents($this->root . '/generated/areas.php', <<<'PHP'
             <?php
@@ -41,7 +43,7 @@ final class CleanupTest extends TestCase
 
     protected function tearDown(): void
     {
-        self::rmTree($this->root);
+        self::rmTree($this->vendor);
     }
 
     private static function rmTree(string $path): void
@@ -76,33 +78,33 @@ final class CleanupTest extends TestCase
 
     public function testKeepsListedAndTransitiveDeps(): void
     {
-        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io, $this->vendor);
         self::assertSame(['A', 'B', 'C'], $this->present());
         self::assertStringContainsString('kept areas [a, b, c]', $this->io->getOutput());
     }
 
     public function testDuplicateAndDependencyNamesAreFine(): void
     {
-        Cleanup::run($this->root, [self::KEY => ['a', 'a', 'b']], $this->io);
+        Cleanup::run($this->root, [self::KEY => ['a', 'a', 'b']], $this->io, $this->vendor);
         self::assertSame(['A', 'B', 'C'], $this->present());
     }
 
     public function testEmptyListKeepsOnlyCore(): void
     {
-        Cleanup::run($this->root, [self::KEY => []], $this->io);
+        Cleanup::run($this->root, [self::KEY => []], $this->io, $this->vendor);
         self::assertSame([], $this->present());
         self::assertStringContainsString('kept areas [], removed 4', $this->io->getOutput());
     }
 
     public function testSymlinkInsideAreaIsNotFollowed(): void
     {
-        $target = $this->root . '-target';
+        $target = $this->vendor . '-target';
         mkdir($target);
         file_put_contents($target . '/keep.txt', 'x');
         symlink($target, $this->root . '/generated/areas/D/link');
 
         try {
-            Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+            Cleanup::run($this->root, [self::KEY => ['a']], $this->io, $this->vendor);
             self::assertSame(['A', 'B', 'C'], $this->present());
             self::assertFileExists($target . '/keep.txt');
         } finally {
@@ -112,15 +114,15 @@ final class CleanupTest extends TestCase
 
     public function testIdempotent(): void
     {
-        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
-        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io, $this->vendor);
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io, $this->vendor);
         self::assertSame(['A', 'B', 'C'], $this->present());
     }
 
     public function testUnknownName(): void
     {
         try {
-            Cleanup::run($this->root, [self::KEY => ['a', 'zzz']], $this->io);
+            Cleanup::run($this->root, [self::KEY => ['a', 'zzz']], $this->io, $this->vendor);
             self::fail('expected exception');
         } catch (\InvalidArgumentException $e) {
             self::assertStringContainsString('zzz', $e->getMessage());
@@ -139,14 +141,14 @@ final class CleanupTest extends TestCase
     public function testNotAList(mixed $value): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        Cleanup::run($this->root, [self::KEY => $value], $this->io);
+        Cleanup::run($this->root, [self::KEY => $value], $this->io, $this->vendor);
     }
 
     public function testRemovedEarlierFailsBeforeDeleting(): void
     {
         self::rmTree($this->root . '/generated/areas/C');
         try {
-            Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+            Cleanup::run($this->root, [self::KEY => ['a']], $this->io, $this->vendor);
             self::fail('expected exception');
         } catch (\RuntimeException $e) {
             self::assertStringContainsString('composer reinstall yc-sdk/yc-sdk', $e->getMessage());
@@ -157,9 +159,29 @@ final class CleanupTest extends TestCase
     public function testSourceInstallSkipped(): void
     {
         touch($this->root . '/.git');
-        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io, $this->vendor);
         self::assertSame(['A', 'B', 'C', 'D'], $this->present());
         self::assertStringContainsString('source', $this->io->getOutput());
+    }
+
+    public function testOutsideVendorSkipped(): void
+    {
+        $other = $this->vendor . '2';
+        mkdir($other);
+        try {
+            // sibling with a common name prefix must not count as inside vendor-dir
+            Cleanup::run($this->root, [self::KEY => ['a']], $this->io, $other);
+            self::assertSame(['A', 'B', 'C', 'D'], $this->present());
+            self::assertStringContainsString('source', $this->io->getOutput());
+        } finally {
+            rmdir($other);
+        }
+    }
+
+    public function testUnknownVendorSkipped(): void
+    {
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+        self::assertSame(['A', 'B', 'C', 'D'], $this->present());
     }
 
     public function testEventWiring(): void
@@ -174,6 +196,8 @@ final class CleanupTest extends TestCase
         $package = new RootPackage('x/y', '1.0.0.0', '1.0.0');
         $package->setExtra([self::KEY => array_keys($all)]);
         $composer->setPackage($package);
+        $composer->setConfig(new \Composer\Config(false, $repo));
+        $composer->getConfig()->merge(['config' => ['vendor-dir' => $repo . '/vendor']]);
         $event = new Event('pre-autoload-dump', $composer, $this->io);
 
         Cleanup::removeUnusedAreas($event);

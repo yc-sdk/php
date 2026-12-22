@@ -40,7 +40,7 @@ A package installed from source (with `.git`) is not cleaned; the script only wa
 
 ## Timeouts
 
-`timeout` in `CallOptions` and in `OperationHandle::wait()` bounds only network calls; the first token fetch and endpoint resolution are not counted in it.
+`timeout` in `CallOptions` and in `OperationHandle::wait()` bounds the call (for `wait()`, the whole wait including polling sleeps), except token fetching/refresh and endpoint resolution.
 
 ## License
 

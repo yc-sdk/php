@@ -65,17 +65,17 @@ final class OperationHandle
     }
 
     /**
-     * Polls until the operation is done; `timeout` bounds only the network polling loop.
+     * Polls until the operation is done; `timeout` bounds the whole wait, including polling sleeps.
      *
-     * @return TResponse|null
+     * @return TResponse
      */
     public function wait(?float $pollInterval = null, ?float $timeout = null): mixed
     {
         $interval = $pollInterval ?? $this->sdk->pollInterval();
-        if ($interval <= 0) {
+        if (!($interval > 0 && is_finite($interval))) {
             throw new UsageException('pollInterval must be > 0');
         }
-        if ($timeout !== null && $timeout <= 0) {
+        if ($timeout !== null && !($timeout > 0)) {
             throw new UsageException('timeout must be > 0');
         }
         $deadline = $timeout === null ? null : hrtime(true) / 1e9 + $timeout;
@@ -112,12 +112,13 @@ final class OperationHandle
             throw new OperationException($error->getCode(), $error->getMessage(), $this->id(), iterator_to_array($error->getDetails(), false));
         }
         if ($this->response === null) {
-            return null;
+            return null; // @phpstan-ignore return.type
         }
         $any = $this->operation->getResponse();
         if ($any === null) {
             if ($this->response === Any::class) {
-                return null;
+                // Any without a response is legitimately null; TResponse is documented as non-null for typed handles.
+                return null; // @phpstan-ignore return.type
             }
             throw $this->internal('operation done without response');
         }
@@ -128,12 +129,15 @@ final class OperationHandle
     /** @return OperationHandle<TMetadata, TResponse> */
     public function cancel(?CallOptions $options = null): self
     {
+        $options = $options === null
+            ? new CallOptions(timeout: self::CALL_TIMEOUT)
+            : new CallOptions($options->timeout ?? self::CALL_TIMEOUT, $options->headers, $options->idempotencyKey);
         $op = $this->sdk->transport()->unary(
             self::SERVICE,
             'Cancel',
             (new CancelOperationRequest())->setOperationId($this->id()),
             Operation::class,
-            $options ?? new CallOptions(timeout: self::CALL_TIMEOUT),
+            $options,
         );
 
         return new self($this->sdk, $op, $this->method, $this->metadata, $this->response);

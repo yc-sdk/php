@@ -19,15 +19,22 @@ final class Cleanup
 
     public static function removeUnusedAreas(Event $event): void
     {
-        self::run(\dirname(__DIR__, 2), $event->getComposer()->getPackage()->getExtra(), $event->getIO());
+        $vendor = $event->getComposer()->getConfig()->get('vendor-dir');
+        self::run(
+            \dirname(__DIR__, 2),
+            $event->getComposer()->getPackage()->getExtra(),
+            $event->getIO(),
+            \is_string($vendor) ? $vendor : null,
+        );
     }
 
     /**
      * @internal
      *
      * @param array<array-key, mixed> $extra
+     * @param string|null $vendorDir Composer vendor-dir; null (unknown) never deletes
      */
-    public static function run(string $root, array $extra, IOInterface $io): void
+    public static function run(string $root, array $extra, IOInterface $io, ?string $vendorDir = null): void
     {
         if (!\array_key_exists(self::KEY, $extra)) {
             return;
@@ -72,7 +79,12 @@ final class Cleanup
             }
         }
 
-        if (file_exists($root . '/.git')) {
+        // Delete only a copy installed under vendor-dir: a symlinked path repository resolves to the consumer's own tree.
+        $realRoot = realpath($root);
+        $realVendor = $vendorDir === null ? false : realpath($vendorDir);
+        $inVendor = $realRoot !== false && $realVendor !== false
+            && str_starts_with($realRoot . \DIRECTORY_SEPARATOR, rtrim($realVendor, \DIRECTORY_SEPARATOR) . \DIRECTORY_SEPARATOR);
+        if (file_exists($root . '/.git') || !$inVendor) {
             $io->writeError('<warning>yc-sdk/yc-sdk is installed from source: unused areas are not removed.</warning>');
 
             return;

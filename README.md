@@ -21,6 +21,10 @@ composer test
 composer lint
 ```
 
+## Timeouts
+
+`timeout` in `CallOptions` and in `OperationHandle::wait()` bounds only network calls; the first token fetch and endpoint resolution are not counted in it.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Generated code includes material from cloudapi, see [NOTICE](NOTICE).

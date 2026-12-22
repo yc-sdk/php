@@ -47,7 +47,9 @@ final class ServiceStub
     public function operation(string $method, Message $request, ?string $metadata, ?string $response, ?CallOptions $options): OperationHandle
     {
         $this->validate($request);
-        $this->notImplemented();
+        $op = $this->sdk->transport()->unary($this->service, $method, $request, \YcSdk\Operation\Operation::class, $options);
+
+        return new OperationHandle($this->sdk, $op, "/{$this->service}/$method", $metadata, $response);
     }
 
     /**

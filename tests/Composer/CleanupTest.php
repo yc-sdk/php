@@ -78,7 +78,7 @@ final class CleanupTest extends TestCase
     {
         Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
         self::assertSame(['A', 'B', 'C'], $this->present());
-        self::assertStringContainsString('a', $this->io->getOutput());
+        self::assertStringContainsString('kept areas [a, b, c]', $this->io->getOutput());
     }
 
     public function testDuplicateAndDependencyNamesAreFine(): void
@@ -91,6 +91,23 @@ final class CleanupTest extends TestCase
     {
         Cleanup::run($this->root, [self::KEY => []], $this->io);
         self::assertSame([], $this->present());
+        self::assertStringContainsString('kept areas [], removed 4', $this->io->getOutput());
+    }
+
+    public function testSymlinkInsideAreaIsNotFollowed(): void
+    {
+        $target = $this->root . '-target';
+        mkdir($target);
+        file_put_contents($target . '/keep.txt', 'x');
+        symlink($target, $this->root . '/generated/areas/D/link');
+
+        try {
+            Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+            self::assertSame(['A', 'B', 'C'], $this->present());
+            self::assertFileExists($target . '/keep.txt');
+        } finally {
+            self::rmTree($target);
+        }
     }
 
     public function testIdempotent(): void
@@ -147,15 +164,21 @@ final class CleanupTest extends TestCase
 
     public function testEventWiring(): void
     {
+        $repo = \dirname(__DIR__, 2);
+        if (!file_exists($repo . '/.git')) {
+            self::markTestSkipped('needs a source checkout (.git), otherwise the real script would delete areas');
+        }
+        /** @var array<string, mixed> $all */
+        $all = require $repo . '/generated/areas.php';
         $composer = new Composer();
         $package = new RootPackage('x/y', '1.0.0.0', '1.0.0');
-        $package->setExtra([self::KEY => ['vpc']]);
+        $package->setExtra([self::KEY => array_keys($all)]);
         $composer->setPackage($package);
         $event = new Event('pre-autoload-dump', $composer, $this->io);
 
         Cleanup::removeUnusedAreas($event);
 
         self::assertStringContainsString('source', $this->io->getOutput());
-        self::assertDirectoryExists(\dirname(__DIR__, 2) . '/generated/areas/Compute');
+        self::assertDirectoryExists($repo . '/generated/areas/Compute');
     }
 }

@@ -21,6 +21,23 @@ composer test
 composer lint
 ```
 
+## Removing unused areas
+
+The package ships every API area. To delete the ones you do not use, add this to your **root** `composer.json`
+(Composer runs `scripts` of the root package only):
+
+```json
+{
+  "scripts": { "pre-autoload-dump": "YcSdk\\Composer\\Cleanup::removeUnusedAreas" },
+  "extra": { "yc-sdk/yc-sdk": ["compute", "serverless"] }
+}
+```
+
+Names are the cloudapi folder names. The listed areas, their dependencies and the core stay; other area directories
+are deleted from `vendor/yc-sdk/yc-sdk` on every autoload dump. An unknown name fails the script and lists the valid ones.
+To get areas back, fix the list in `extra` (or remove the block) and run `composer reinstall yc-sdk/yc-sdk`.
+A package installed from source (with `.git`) is not cleaned; the script only warns.
+
 ## Timeouts
 
 `timeout` in `CallOptions` and in `OperationHandle::wait()` bounds only network calls; the first token fetch and endpoint resolution are not counted in it.

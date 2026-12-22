@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YcSdk\Tests\Composer;
+
+use Composer\Composer;
+use Composer\IO\BufferIO;
+use Composer\Package\RootPackage;
+use Composer\Script\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use YcSdk\Composer\Cleanup;
+
+final class CleanupTest extends TestCase
+{
+    private const KEY = 'yc-sdk/yc-sdk';
+
+    private string $root;
+    private BufferIO $io;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/yc-cleanup-' . bin2hex(random_bytes(6));
+        mkdir($this->root . '/generated', recursive: true);
+        file_put_contents($this->root . '/generated/areas.php', <<<'PHP'
+            <?php
+            return [
+                'a' => ['dir' => 'A', 'deps' => ['b']],
+                'b' => ['dir' => 'B', 'deps' => ['c']],
+                'c' => ['dir' => 'C', 'deps' => []],
+                'd' => ['dir' => 'D', 'deps' => []],
+            ];
+            PHP);
+        foreach (['A', 'B', 'C', 'D'] as $dir) {
+            mkdir("{$this->root}/generated/areas/$dir/Sub", recursive: true);
+            file_put_contents("{$this->root}/generated/areas/$dir/Sub/F.php", 'x');
+        }
+        $this->io = new BufferIO();
+    }
+
+    protected function tearDown(): void
+    {
+        self::rmTree($this->root);
+    }
+
+    private static function rmTree(string $path): void
+    {
+        if (is_dir($path) && !is_link($path)) {
+            foreach (scandir($path) ?: [] as $e) {
+                if ($e !== '.' && $e !== '..') {
+                    self::rmTree("$path/$e");
+                }
+            }
+            rmdir($path);
+        } elseif (file_exists($path) || is_link($path)) {
+            unlink($path);
+        }
+    }
+
+    /** @return list<string> */
+    private function present(): array
+    {
+        return array_values(array_filter(
+            ['A', 'B', 'C', 'D'],
+            fn(string $d): bool => is_dir("{$this->root}/generated/areas/$d"),
+        ));
+    }
+
+    public function testNoExtraKeyDoesNothing(): void
+    {
+        Cleanup::run($this->root, [], $this->io);
+        self::assertSame(['A', 'B', 'C', 'D'], $this->present());
+        self::assertSame('', $this->io->getOutput());
+    }
+
+    public function testKeepsListedAndTransitiveDeps(): void
+    {
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+        self::assertSame(['A', 'B', 'C'], $this->present());
+        self::assertStringContainsString('a', $this->io->getOutput());
+    }
+
+    public function testDuplicateAndDependencyNamesAreFine(): void
+    {
+        Cleanup::run($this->root, [self::KEY => ['a', 'a', 'b']], $this->io);
+        self::assertSame(['A', 'B', 'C'], $this->present());
+    }
+
+    public function testEmptyListKeepsOnlyCore(): void
+    {
+        Cleanup::run($this->root, [self::KEY => []], $this->io);
+        self::assertSame([], $this->present());
+    }
+
+    public function testIdempotent(): void
+    {
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+        self::assertSame(['A', 'B', 'C'], $this->present());
+    }
+
+    public function testUnknownName(): void
+    {
+        try {
+            Cleanup::run($this->root, [self::KEY => ['a', 'zzz']], $this->io);
+            self::fail('expected exception');
+        } catch (\InvalidArgumentException $e) {
+            self::assertStringContainsString('zzz', $e->getMessage());
+            self::assertStringContainsString('a, b, c, d', $e->getMessage());
+        }
+        self::assertSame(['A', 'B', 'C', 'D'], $this->present());
+    }
+
+    /** @return array<string, array{mixed}> */
+    public static function notLists(): array
+    {
+        return ['string' => ['a'], 'map' => [['x' => 'a']], 'ints' => [[1]]];
+    }
+
+    #[DataProvider('notLists')]
+    public function testNotAList(mixed $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        Cleanup::run($this->root, [self::KEY => $value], $this->io);
+    }
+
+    public function testRemovedEarlierFailsBeforeDeleting(): void
+    {
+        self::rmTree($this->root . '/generated/areas/C');
+        try {
+            Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+            self::fail('expected exception');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString('composer reinstall yc-sdk/yc-sdk', $e->getMessage());
+        }
+        self::assertContains('D', $this->present());
+    }
+
+    public function testSourceInstallSkipped(): void
+    {
+        touch($this->root . '/.git');
+        Cleanup::run($this->root, [self::KEY => ['a']], $this->io);
+        self::assertSame(['A', 'B', 'C', 'D'], $this->present());
+        self::assertStringContainsString('source', $this->io->getOutput());
+    }
+
+    public function testEventWiring(): void
+    {
+        $composer = new Composer();
+        $package = new RootPackage('x/y', '1.0.0.0', '1.0.0');
+        $package->setExtra([self::KEY => ['vpc']]);
+        $composer->setPackage($package);
+        $event = new Event('pre-autoload-dump', $composer, $this->io);
+
+        Cleanup::removeUnusedAreas($event);
+
+        self::assertStringContainsString('source', $this->io->getOutput());
+        self::assertDirectoryExists(\dirname(__DIR__, 2) . '/generated/areas/Compute');
+    }
+}

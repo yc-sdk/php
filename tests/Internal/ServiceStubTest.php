@@ -61,6 +61,17 @@ final class ServiceStubTest extends TestCase
         }
     }
 
+    public function testPaginateValidatesAtCall(): void
+    {
+        $this->assertMissing(
+            function (): void {
+                $this->stub->paginate('M', new FileDescriptorProto(), FileDescriptorProto::class, static fn($r) => [], null);
+            },
+            'google.protobuf.FileDescriptorProto',
+            'name',
+        );
+    }
+
     public function testMissingTopLevelField(): void
     {
         $this->assertMissing(

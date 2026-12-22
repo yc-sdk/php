@@ -47,7 +47,9 @@ final class ServiceStub
     public function operation(string $method, Message $request, ?string $metadata, ?string $response, ?CallOptions $options): OperationHandle
     {
         $this->validate($request);
-        $this->notImplemented();
+        $op = $this->sdk->transport()->unary($this->service, $method, $request, \YcSdk\Operation\Operation::class, $options);
+
+        return new OperationHandle($this->sdk, $op, "/{$this->service}/$method", $metadata, $response);
     }
 
     /**
@@ -95,7 +97,8 @@ final class ServiceStub
     public function paginate(string $method, Message $request, string $response, \Closure $items, ?CallOptions $options): \Generator
     {
         $this->validate($request);
-        $this->notImplemented();
+
+        return $this->pages($method, $request, $response, $items, $options);
     }
 
     /**
@@ -110,7 +113,69 @@ final class ServiceStub
             $full = DescriptorPool::getGeneratedPool()->getDescriptorByClassName($request::class)->getFullName();
             throw new MissingRequiredFieldException($full, 'name');
         }
-        $this->notImplemented();
+        $this->call($request, 'setFilter', 'name="' . strtr($name, ['\\' => '\\\\', '"' => '\\"']) . '"');
+        $found = null;
+        foreach ($this->pages($method, $request, $response, $items, $options) as $item) {
+            if ($this->call($item, 'getName') !== $name) {
+                continue;
+            }
+            if ($found !== null) {
+                throw new UsageException(sprintf('Name "%s" is ambiguous in %s: %s', $name, $this->path($method), $this->context($request)));
+            }
+            $found = $this->call($item, 'getId');
+        }
+        if ($found === null) {
+            throw new UsageException(sprintf('Name "%s" not found in %s: %s', $name, $this->path($method), $this->context($request)));
+        }
+
+        return \is_string($found) ? $found : throw new \UnexpectedValueException('id is not a string');
+    }
+
+    /** Generated list requests/responses/items share these accessors by naming convention, not by a common type. */
+    private function call(object $o, string $method, mixed ...$args): mixed
+    {
+        return $o->$method(...$args);
+    }
+
+    private function path(string $method): string
+    {
+        return "/{$this->service}/$method";
+    }
+
+    private function context(Message $request): string
+    {
+        $copy = clone $request;
+        $this->call($copy, 'setFilter', '');
+        $this->call($copy, 'setPageToken', '');
+
+        return $copy->serializeToJsonString();
+    }
+
+    /**
+     * @template T of Message
+     * @template I
+     * @param class-string<T> $response
+     * @param \Closure(T): iterable<I> $items
+     * @return \Generator<int, I, mixed, void>
+     */
+    private function pages(string $method, Message $request, string $response, \Closure $items, ?CallOptions $options): \Generator
+    {
+        $token = '';
+        $seen = [];
+        $i = 0;
+        while (true) {
+            $this->call($request, 'setPageToken', $token);
+            $page = $this->sdk->transport()->unary($this->service, $method, $request, $response, $options);
+            foreach ($items($page) as $item) {
+                yield $i++ => $item;
+            }
+            $next = $this->call($page, 'getNextPageToken');
+            if (!\is_string($next) || $next === '' || isset($seen[$next])) {
+                return;
+            }
+            $token = $next;
+            $seen[$token] = true;
+        }
     }
 
     /** @param array<string, mixed> $variants имя параметра => значение */
@@ -120,11 +185,6 @@ final class ServiceStub
         if (\count($set) > 1) {
             throw new UsageException(sprintf('Only one field of oneof %s may be set, got: %s', $oneof, implode(', ', $set)));
         }
-    }
-
-    private function notImplemented(): never
-    {
-        throw new \LogicException('Not implemented yet (subproject 3)');
     }
 
     private function validate(Message $m): void

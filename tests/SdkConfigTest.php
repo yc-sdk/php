@@ -47,6 +47,8 @@ final class SdkConfigTest extends TestCase
         yield 'override trailing newline' => [['endpointOverrides' => ['yandex.cloud' => "h:1\n"]], 'h:1'];
         yield 'discoveryUrl no port' => [['discoveryUrl' => 'host'], 'discoveryUrl'];
         yield 'pollInterval 0' => [['pollInterval' => 0.0], 'pollInterval'];
+        yield 'pollInterval NAN' => [['pollInterval' => NAN], 'pollInterval'];
+        yield 'pollInterval INF' => [['pollInterval' => INF], 'pollInterval'];
     }
 
     /** @param array<string, mixed> $args */
@@ -77,6 +79,12 @@ final class SdkConfigTest extends TestCase
             pollInterval: 0.5,
             logger: new NullLogger(),
         );
+    }
+
+    public function testPollIntervalGetter(): void
+    {
+        self::assertSame(0.25, (new Sdk(pollInterval: 0.25))->pollInterval());
+        self::assertSame(1.0, (new Sdk())->pollInterval());
     }
 
     public function testThrottlingTokens(): void

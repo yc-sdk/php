@@ -20,6 +20,7 @@
         "psr/simple-cache": "^3"
     },
     "require-dev": {
+        "composer/composer": "^2.8",
         "friendsofphp/php-cs-fixer": "^3",
         "open-telemetry/api": "^1",
         "open-telemetry/sdk": "^1",

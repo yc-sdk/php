@@ -58,12 +58,10 @@ final class GeneratedClientsTest extends TestCase
         }
     }
 
-    public function testCallIsStubbed(): void
+    public function testListAllMakesNoCallUntilIterated(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Not implemented yet (subproject 3)');
-        foreach ((new InstanceClient(new Sdk(endpointOverrides: ['yandex.cloud' => 'localhost:1'])))->listAll(folderId: 'f') as $_) {
-        }
+        $g = (new InstanceClient(new Sdk(endpointOverrides: ['yandex.cloud' => 'localhost:1'])))->listAll(folderId: 'f');
+        self::assertInstanceOf(\Generator::class, $g);
     }
 
     public function testOneofConflict(): void

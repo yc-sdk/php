@@ -1,7 +1,7 @@
 # yc-sdk/php
 
 Evergreen Yandex Cloud SDK for PHP: one Composer package, `yc-sdk/yc-sdk`, generated from
-[yandex-cloud/cloudapi](https://github.com/yandex-cloud/cloudapi). Work in progress, not published yet.
+[yandex-cloud/cloudapi](https://github.com/yandex-cloud/cloudapi).
 
 ## Requirements
 
@@ -10,6 +10,33 @@ PHP 8.3 or newer (64-bit) with the [`grpc`](https://github.com/grpc/grpc/tree/ma
 ```sh
 pie install grpc/grpc-php-ext   # or: pecl install grpc
 ```
+
+## Quickstart
+
+```sh
+composer require yc-sdk/yc-sdk
+```
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use YcSdk\Sdk;
+use YcSdk\Vpc\V1\NetworkClient;
+
+$folderId = getenv('YC_FOLDER_ID') ?: throw new RuntimeException('set YC_FOLDER_ID');
+// Credentials: YC_IAM_TOKEN, YC_SERVICE_ACCOUNT_KEY_FILE or the metadata service.
+$sdk = new Sdk();
+$networks = new NetworkClient($sdk);
+foreach ($networks->listAll(folderId: $folderId) as $network) {
+    echo $network->getId(), ' ', $network->getName(), PHP_EOL;
+}
+```
+
+Set `YC_FOLDER_ID`. Credentials come from `YC_IAM_TOKEN`, `YC_SERVICE_ACCOUNT_KEY_FILE` or the metadata service of a VM.
 
 ## Development
 

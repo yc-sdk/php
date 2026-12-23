@@ -6,3 +6,5 @@
 /.php-cs-fixer.cache
 /tools/codegen/.cache/
 /.generated.*/
+/examples/vendor/
+/examples/composer.lock

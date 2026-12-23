@@ -1,0 +1,12 @@
+{
+    "name": "yc-sdk/examples",
+    "description": "Runnable examples for yc-sdk/yc-sdk",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "yc-sdk/yc-sdk": "^0.1"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2"
+    }
+}

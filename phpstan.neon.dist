@@ -13,3 +13,4 @@ parameters:
         - tools/codegen/src
         - tools/codegen/tests
         - tools/codegen/generate.php
+        - tools/codegen/probe-worker.php

@@ -87,6 +87,10 @@ final class ProbeGateTest extends TestCase
         self::assertSame('fail', $v['test.v1.Moved']->level);
         self::assertStringContainsString("(was $b)", $v['test.v1.Moved']->reason);
         self::assertStringContainsString("$b (UNAUTHENTICATED) → id b1, b2", $v['test.v1.Moved']->reason);
+        $line = strstr($v['test.v1.Moved']->reason, 'candidates:');
+        self::assertIsString($line);
+        self::assertStringNotContainsString($this->a->address(), $line);
+        self::assertStringNotContainsString('localhost:1 ', $line);
         self::assertSame('warn', $v['test.v1.Gone']->level);
         self::assertStringContainsString('missing', $v['test.v1.Gone']->reason);
     }
@@ -105,6 +109,7 @@ final class ProbeGateTest extends TestCase
         $v = ProbeGate::run(self::services(['Closed']), self::NONE, $this->harvested(), null, $this->runner());
         self::assertSame('fail', $v['test.v1.Closed']->level);
         self::assertStringStartsWith('localhost:1: UNAVAILABLE', $v['test.v1.Closed']->reason);
+        self::assertStringNotContainsString('candidates:', $v['test.v1.Closed']->reason);
 
         $o = ['prefixes' => [], 'unreachable' => ['test.v1.Closed' => 'x']];
         $v = ProbeGate::run(self::services(['Closed']), $o, $this->harvested(), null, $this->runner());

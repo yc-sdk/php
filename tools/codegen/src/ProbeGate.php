@@ -97,13 +97,19 @@ final class ProbeGate
         }
         $lines = [];
         foreach ($runner->run($jobs, false) as $i => $res) {
+            if (Probe::classify($res['code'], $res['fromServer']) !== ProbeOutcome::Present) {
+                continue;
+            }
             [$service, $address, $list] = $meta[$i];
             sort($list, SORT_STRING);
             $lines[$service][] = "$address (" . Probe::codeName($res['code']) . ')' . ($list === [] ? '' : ' → id ' . implode(', ', $list));
         }
         foreach ($absent as $service) {
+            if (!isset($lines[$service])) {
+                continue;
+            }
             $v = $verdicts[$service];
-            $verdicts[$service] = new Verdict($v->level, $v->reason . "\n     candidates: " . implode(', ', $lines[$service] ?? []));
+            $verdicts[$service] = new Verdict($v->level, $v->reason . "\n     candidates: " . implode(', ', $lines[$service]));
         }
     }
 }

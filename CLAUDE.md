@@ -43,6 +43,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `composer install`: install dev tools (needs `ext-grpc`)
 - `composer generate`: regenerate `generated/` (downloads `protoc` into `tools/codegen/.cache`; needs an
   initialized `cloudapi/`; do not run with `ext-protobuf`)
+- `composer harvest`: network: downloads the go-sdk endpoint map, snapshots `ApiEndpointService.List` and probes every service without auth (16 processes); writes `tools/codegen/endpoints/harvested.json`. Run `composer generate` after it
 - `composer test`: PHPUnit (the first run needs network: the generator tests download `protoc` into
   `tools/codegen/.cache`; it also needs an initialized `cloudapi/`)
 - On PHP 8.5+, ext-grpc segfaults at process exit (grpc/grpc#42242): run tests with `ZEND_DONT_UNLOAD_MODULES=1` (CI does)
@@ -63,6 +64,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
   `export-ignore` line.
 - Runtime dependencies (`require`) are limited by spec §8.1; do not add others. `require-dev` and
   the unpublished generator are not covered.
+- `tools/codegen/endpoints/overrides.json` is edited by hand (canonical JSON, sorted keys, 2-space indent); `harvested.json` is written only by `composer harvest`
 - `generated/` is owned by the generator (`tools/codegen`): never edit it; change the generator, run `composer generate`, commit both. protoc output there is exempt from the `strict_types` and PER-CS rules.
 - The protoc version is pinned in `tools/codegen/protoc.json` and matches the minor of `google/protobuf` in `require`: change both together and regenerate.
 - Handwritten core in `src/` must not use the top-level names taken by generated code: `Api`, `Endpoint`, `GPBMetadata`, `Iam`, `MapKeySpec`, `Operation`, and area names.

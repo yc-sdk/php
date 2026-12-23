@@ -37,7 +37,7 @@ final class EndpointDataTest extends TestCase
         self::assertSame($json, EndpointData::canonical($data));
         $parsed = EndpointData::parseOverrides($json, []);
         self::assertCount(10, $parsed['prefixes']);
-        self::assertCount(33, $parsed['unreachable']);
+        self::assertCount(31, $parsed['unreachable']);
     }
 
     public function testOverridesAllProblemsAtOnce(): void

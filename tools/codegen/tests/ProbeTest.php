@@ -90,6 +90,13 @@ final class ProbeTest extends TestCase
         self::assertSame($reason, $verdict->reason);
     }
 
+    public function testNetworkWithoutDetailsHasNoTrailingSpace(): void
+    {
+        $verdict = Probe::decide(self::ADDR, ProbeOutcome::Network, 14, '', false, null, false);
+
+        self::assertSame(self::ADDR . ': UNAVAILABLE', $verdict->reason);
+    }
+
     public function testSummary(): void
     {
         $summary = Probe::summary([

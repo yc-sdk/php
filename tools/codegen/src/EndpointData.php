@@ -43,14 +43,14 @@ final class EndpointData
     public static function parseOverrides(string $json, array $methods): array
     {
         $errors = [];
-        $sections = self::sections($json, 'overrides.json', ['prefixes', 'unreachable'], $errors);
+        $sections = self::sections($json, ['prefixes', 'unreachable'], $errors);
         $methodSet = array_flip($methods);
         foreach ($sections['prefixes'] ?? [] as $key => $value) {
             if (isset($methodSet[$key])) {
-                $errors[] = "overrides.json: prefixes key '$key' is a method, only service level is supported";
+                $errors[] = "prefixes key '$key' is a method, only service level is supported";
             }
             if (!self::isAddress($value) ? preg_match(self::ID, $value) !== 1 : preg_match(self::ADDRESS, $value) !== 1) {
-                $errors[] = "overrides.json: prefixes '$key': '$value' is neither an endpoint id nor host:port";
+                $errors[] = "prefixes '$key': '$value' is neither an endpoint id nor host:port";
             }
         }
         self::fail($errors);
@@ -62,7 +62,7 @@ final class EndpointData
     public static function parseHarvested(string $json): array
     {
         $errors = [];
-        $sections = self::sections($json, 'harvested.json', ['map', 'snapshot'], $errors);
+        $sections = self::sections($json, ['map', 'snapshot'], $errors);
         self::fail($errors);
 
         return ['map' => $sections['map'] ?? [], 'snapshot' => $sections['snapshot'] ?? []];
@@ -100,17 +100,17 @@ final class EndpointData
      * @param list<string> $errors
      * @return array<string, array<string, string>>
      */
-    private static function sections(string $json, string $label, array $names, array &$errors): array
+    private static function sections(string $json, array $names, array &$errors): array
     {
         try {
             $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            $errors[] = "$label: " . $e->getMessage();
+            $errors[] = $e->getMessage();
 
             return [];
         }
         if (!is_array($data) || ($data !== [] && array_is_list($data))) {
-            $errors[] = "$label: expected a JSON object";
+            $errors[] = "expected a JSON object";
 
             return [];
         }
@@ -118,23 +118,23 @@ final class EndpointData
         $shapeOk = true;
         foreach ($names as $name) {
             if (!array_key_exists($name, $data)) {
-                $errors[] = "$label: missing section '$name'";
+                $errors[] = "missing section '$name'";
                 $shapeOk = false;
             }
         }
         foreach ($data as $name => $section) {
             $name = (string) $name;
             if (!in_array($name, $names, true)) {
-                $errors[] = "$label: unexpected section '$name'";
+                $errors[] = "unexpected section '$name'";
             }
             if (!is_array($section) || ($section !== [] && array_is_list($section))) {
-                $errors[] = "$label: section '$name' must be an object";
+                $errors[] = "section '$name' must be an object";
                 $shapeOk = false;
                 continue;
             }
             foreach ($section as $k => $v) {
                 if ((string) $k === '' || !is_string($v) || $v === '') {
-                    $errors[] = "$label: $name: keys and values must be non-empty strings";
+                    $errors[] = "$name: keys and values must be non-empty strings";
                     $shapeOk = false;
                     continue 2;
                 }
@@ -142,10 +142,16 @@ final class EndpointData
             $out[$name] = array_combine(array_map('strval', array_keys($section)), $section);
         }
         if ($shapeOk && self::canonical($out) !== $json) {
-            $errors[] = "$label: not in canonical form (sorted keys, 2-space indent, trailing newline)";
+            $errors[] = "not in canonical form (sorted keys, 2-space indent, trailing newline)";
         }
 
         return $out;
+    }
+
+    /** Prefixes every line of a parse error with the file it came from. */
+    public static function inFile(string $file, GeneratorException $e): GeneratorException
+    {
+        return new GeneratorException(preg_replace('/^/m', "$file: ", $e->getMessage()) ?? $e->getMessage(), 0, $e);
     }
 
     /** @param list<string> $errors */

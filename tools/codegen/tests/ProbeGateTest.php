@@ -43,7 +43,7 @@ final class ProbeGateTest extends TestCase
     private function harvested(string $moved = 'a'): array
     {
         $map = [];
-        foreach (['Present', 'Internal', 'Busy', 'Stale', 'Gone'] as $s) {
+        foreach (['Present', 'Internal', 'Busy', 'Gone'] as $s) {
             $map["test.v1.$s"] = 'a';
         }
         $map['test.v1.Moved'] = $moved;
@@ -124,6 +124,45 @@ final class ProbeGateTest extends TestCase
         self::assertSame('fail', $v['test.v1.Moved']->level);
         self::assertStringContainsString('no rule', $v['test.v1.Moved']->reason);
         self::assertStringContainsString($this->b->address() . ' (UNAUTHENTICATED)', $v['test.v1.Moved']->reason);
+    }
+
+    public function testOverrideAddressIsOfferedAsCandidate(): void
+    {
+        $c = FakeServer::start('probe-b');
+        try {
+            $h = $this->harvested();
+            unset($h['map']['test.v1.Moved']);
+            $o = ['prefixes' => ['test.v1.Static' => $c->address()], 'unreachable' => []];
+            $v = ProbeGate::run(self::services(['Moved']), $o, $h, null, $this->runner());
+            self::assertSame('fail', $v['test.v1.Moved']->level);
+            $reason = $v['test.v1.Moved']->reason;
+            self::assertStringContainsString($c->address() . ' (UNAUTHENTICATED)', $reason);
+            self::assertStringNotContainsString($c->address() . ' (UNAUTHENTICATED) →', $reason);
+        } finally {
+            $c->stop();
+        }
+    }
+
+    public function testFailedWorkerDoesNotLeaveOthersRunning(): void
+    {
+        $before = glob(sys_get_temp_dir() . '/yc-probe-*') ?: [];
+        $script = sys_get_temp_dir() . '/yc-probe-die-' . getmypid() . '.php';
+        file_put_contents($script, "<?php\n\$j = json_decode(file_get_contents(\$argv[1]), true);\nif (\$j['jobs'][0]['path'] === '/x/Die') { exit(3); }\nsleep(5);\n");
+        $start = microtime(true);
+        try {
+            (new ProbeRunner(2, 5.0, [], null, $script))->run([
+                ['address' => 'localhost:1', 'path' => '/x/Die'],
+                ['address' => 'localhost:1', 'path' => '/x/Sleep'],
+            ]);
+            self::fail('expected GeneratorException');
+        } catch (GeneratorException $e) {
+            self::assertStringContainsString('probe worker 0 failed', $e->getMessage());
+        }
+        self::assertLessThan(3.0, microtime(true) - $start);
+        exec('pgrep -f ' . escapeshellarg($script), $pids);
+        self::assertSame([], $pids, 'sibling worker still running');
+        unlink($script);
+        self::assertSame($before, glob(sys_get_temp_dir() . '/yc-probe-*') ?: []);
     }
 
     public function testRunnerKeepsJobOrder(): void

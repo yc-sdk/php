@@ -67,6 +67,13 @@ final class ProbeRunner
                 $perWorker[$n] = $decoded;
             }
         } finally {
+            foreach ($procs as [$proc]) {
+                // a failed sibling must not leave workers running; closed handles are skipped
+                if (\is_resource($proc)) {
+                    @proc_terminate($proc);
+                    @proc_close($proc);
+                }
+            }
             foreach ($files as $f) {
                 @unlink($f);
             }

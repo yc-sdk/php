@@ -61,23 +61,20 @@ final class Generator
     private function endpoints(\Google\Protobuf\Internal\FileDescriptorSet $set, array $targets): array
     {
         $services = EndpointMap::services($set, $targets);
-        $methods = [];
-        foreach ($services as $service => $info) {
-            foreach ($info['methods'] as $m) {
-                $methods[] = "$service.$m";
-            }
-        }
+        $methods = array_merge(...array_column($services, 'methods'));
         $overridesFile = $this->endpointsDir . '/overrides.json';
         $harvestedFile = $this->endpointsDir . '/harvested.json';
+        $overridesJson = EndpointData::load($overridesFile);
+        $harvestedJson = EndpointData::load($harvestedFile);
         try {
-            $overrides = EndpointData::parseOverrides(EndpointData::load($overridesFile), $methods);
+            $overrides = EndpointData::parseOverrides($overridesJson, $methods);
         } catch (GeneratorException $e) {
-            throw new GeneratorException("$overridesFile: " . $e->getMessage(), 0, $e);
+            throw EndpointData::inFile($overridesFile, $e);
         }
         try {
-            $harvested = EndpointData::parseHarvested(EndpointData::load($harvestedFile));
+            $harvested = EndpointData::parseHarvested($harvestedJson);
         } catch (GeneratorException $e) {
-            throw new GeneratorException("$harvestedFile: " . $e->getMessage(), 0, $e);
+            throw EndpointData::inFile($harvestedFile, $e);
         }
         EndpointMap::check($services, $overrides, $harvested);
 

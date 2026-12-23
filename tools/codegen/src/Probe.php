@@ -59,7 +59,7 @@ final class Probe
 
         $reason = $outcome === ProbeOutcome::Absent
             ? "$address → $name"
-            : "$address: $name $details";
+            : rtrim("$address: $name $details");
         $moved = !$hasPrevious || ($before !== null && $before !== $address);
         if (!$moved) {
             return new Verdict('warn', "$reason: missing, add a rule or list it in unreachable");

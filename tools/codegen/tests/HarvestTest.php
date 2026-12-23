@@ -70,4 +70,65 @@ final class HarvestTest extends TestCase
         $this->expectException(GeneratorException::class);
         Harvest::fetchGoMap('http://127.0.0.1:1/');
     }
+
+    private const REL = 'tools/codegen/endpoints/harvested.json';
+
+    private static function harvestedJson(string $id): string
+    {
+        return EndpointData::canonical(['map' => ['a.B' => $id], 'snapshot' => [$id => "$id.example:443"]]);
+    }
+
+    private static function tmpRepo(): string
+    {
+        $d = sys_get_temp_dir() . '/ycbase' . bin2hex(random_bytes(6));
+        mkdir("$d/tools/codegen/endpoints", 0777, true);
+
+        return $d;
+    }
+
+    private static function rmrf(string $d): void
+    {
+        exec('rm -rf ' . escapeshellarg($d));
+    }
+
+    public function testBaselinePrefersHead(): void
+    {
+        $d = self::tmpRepo();
+        try {
+            file_put_contents("$d/" . self::REL, self::harvestedJson('head'));
+            $git = 'git -c user.name=t -c user.email=t@t -C ' . escapeshellarg($d);
+            exec("git init -q " . escapeshellarg($d) . " && $git add . && $git commit -q -m x");
+            file_put_contents("$d/" . self::REL, self::harvestedJson('disk'));
+
+            $b = Harvest::baseline($d);
+            self::assertSame('HEAD:' . self::REL, $b['source']);
+            self::assertSame(['a.B' => 'head'], $b['data']['map'] ?? null);
+        } finally {
+            self::rmrf($d);
+        }
+    }
+
+    public function testBaselineFallsBackToDisk(): void
+    {
+        $d = self::tmpRepo();
+        try {
+            file_put_contents("$d/" . self::REL, self::harvestedJson('disk'));
+
+            $b = Harvest::baseline($d);
+            self::assertStringEndsWith('(on disk)', $b['source']);
+            self::assertSame(['a.B' => 'disk'], $b['data']['map'] ?? null);
+        } finally {
+            self::rmrf($d);
+        }
+    }
+
+    public function testBaselineNone(): void
+    {
+        $d = self::tmpRepo();
+        try {
+            self::assertSame(['source' => 'none (absolute gate)', 'data' => null], Harvest::baseline($d));
+        } finally {
+            self::rmrf($d);
+        }
+    }
 }

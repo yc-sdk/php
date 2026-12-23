@@ -14,7 +14,7 @@ try {
         throw new RuntimeException('usage: probe-worker.php <in.json> <out.json>');
     }
     /** @var array{deadline: float, delays: list<float>, rootCert: ?string, jobs: list<array{address: string, path: string}>} $input */
-    file_put_contents($out, json_encode(ProbeWorker::run($input), JSON_THROW_ON_ERROR));
+    file_put_contents($out, json_encode(ProbeWorker::run($input), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(1);

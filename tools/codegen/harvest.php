@@ -16,7 +16,7 @@ try {
         throw new GeneratorException('cloudapi/ is empty: run git submodule update --init');
     }
     exit(Harvest::run($root, new ProbeRunner()));
-} catch (GeneratorException $e) {
+} catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(1);
 }

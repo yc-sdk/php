@@ -6,6 +6,7 @@ namespace YcSdk\Codegen\Tests;
 
 use PHPUnit\Framework\TestCase;
 use YcSdk\Codegen\AreaGraph;
+use YcSdk\Codegen\EndpointData;
 use YcSdk\Codegen\Generator;
 use YcSdk\Codegen\GeneratorException;
 
@@ -159,6 +160,29 @@ final class GeneratorTest extends TestCase
         } catch (GeneratorException $e) {
             self::assertStringContainsString('Endpoint resolve gate failed', $e->getMessage());
             self::assertStringContainsString('no rule', $e->getMessage());
+            self::assertSame(['marker' => 'x'], self::snapshot($out));
+        }
+    }
+
+    public function testMethodKeyInOverridesIsRejected(): void
+    {
+        $ep = $this->tmpDir();
+        copy(__DIR__ . '/../fixtures/endpoints/harvested.json', "$ep/harvested.json");
+        file_put_contents("$ep/overrides.json", EndpointData::canonical([
+            'prefixes' => ['yandex.cloud.iam.v1.IamTokenService.Create' => 'cloud'],
+            'unreachable' => [],
+        ]));
+        [$g, $out] = $this->generator('ok', null, null, $ep);
+        mkdir($out);
+        file_put_contents("$out/marker", 'x');
+
+        try {
+            $g->run();
+            self::fail('expected GeneratorException');
+        } catch (GeneratorException $e) {
+            self::assertStringContainsString('yandex.cloud.iam.v1.IamTokenService.Create', $e->getMessage());
+            self::assertStringContainsString("$ep/overrides.json: prefixes key", $e->getMessage());
+            self::assertStringNotContainsString('overrides.json: overrides.json', $e->getMessage());
             self::assertSame(['marker' => 'x'], self::snapshot($out));
         }
     }

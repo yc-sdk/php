@@ -42,6 +42,10 @@ A package installed from source (with `.git`) is not cleaned; the script only wa
 
 `timeout` in `CallOptions` and in `OperationHandle::wait()` bounds the call (for `wait()`, the whole wait including polling sleeps), except token fetching/refresh and endpoint resolution.
 
+## Endpoints
+
+Service endpoints ship with the SDK: the map comes from go-sdk and `ApiEndpointService.List` and is verified by a probe. `endpointOverrides` is needed only for private installations and for services without a public address; for such a service the client constructor throws `EndpointException`.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Generated code includes material from cloudapi, see [NOTICE](NOTICE).

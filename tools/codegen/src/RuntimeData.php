@@ -7,12 +7,6 @@ namespace YcSdk\Codegen;
 /** generated/runtime.php: endpoint map, snapshot and streaming methods (core-calls design 8). */
 final class RuntimeData
 {
-    /** @return array{prefixes: array<string, string>, snapshot: array<string, string>} */
-    public static function loadEndpoints(string $dir): array
-    {
-        return ['prefixes' => self::load($dir . '/prefixes.json'), 'snapshot' => self::load($dir . '/snapshot.json')];
-    }
-
     /**
      * @param array<string, string> $prefixes
      * @param array<string, string> $snapshot
@@ -38,31 +32,5 @@ final class RuntimeData
         }
 
         return $out . "    ],\n];\n";
-    }
-
-    /** @return array<string, string> */
-    private static function load(string $file): array
-    {
-        $json = @file_get_contents($file);
-        if ($json === false) {
-            throw new GeneratorException("Cannot read $file");
-        }
-        try {
-            $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
-            throw new GeneratorException("$file: " . $e->getMessage(), 0, $e);
-        }
-        if (!is_array($data)) {
-            throw new GeneratorException("$file: expected a JSON object");
-        }
-        $out = [];
-        foreach ($data as $k => $v) {
-            if ((string) $k === '' || !is_string($v) || $v === '') {
-                throw new GeneratorException("$file: keys and values must be non-empty strings");
-            }
-            $out[(string) $k] = $v;
-        }
-
-        return $out;
     }
 }

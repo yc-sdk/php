@@ -1,0 +1,35 @@
+name: Endpoints
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: endpoints
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: true
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.3"
+          extensions: grpc
+          coverage: none
+          tools: composer:v2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/codegen/.cache
+          key: protoc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/codegen/protoc.json') }}
+      - run: composer install --no-interaction --no-progress
+      - run: composer harvest
+      - run: composer generate
+      - name: Diff
+        if: always()
+        run: |
+          { echo '```text'; git diff --stat; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

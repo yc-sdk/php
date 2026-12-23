@@ -1,0 +1,8 @@
+{
+  "map": {
+    "yandex.cloud": "cloud"
+  },
+  "snapshot": {
+    "cloud": "cloud.example:443"
+  }
+}

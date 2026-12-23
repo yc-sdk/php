@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace YcSdk\Codegen\Tests;
 
 use PHPUnit\Framework\TestCase;
-use YcSdk\Codegen\GeneratorException;
 use YcSdk\Codegen\RuntimeData;
 
 final class RuntimeDataTest extends TestCase
@@ -26,23 +25,5 @@ final class RuntimeDataTest extends TestCase
         self::assertSame(['a', 'b'], array_keys($data['prefixes']));
         self::assertSame(['x' => 'h:443'], $data['snapshot']);
         self::assertSame([['s.A', 'N'], ['s.B', 'M']], $data['streaming']);
-    }
-
-    public function testBadJsonFails(): void
-    {
-        $d = sys_get_temp_dir() . '/ycrt' . bin2hex(random_bytes(6));
-        mkdir($d);
-        file_put_contents("$d/prefixes.json", '{"a": 1}');
-        file_put_contents("$d/snapshot.json", '{}');
-        try {
-            RuntimeData::loadEndpoints($d);
-            self::fail('expected GeneratorException');
-        } catch (GeneratorException $e) {
-            self::assertStringContainsString('prefixes.json', $e->getMessage());
-        } finally {
-            unlink("$d/prefixes.json");
-            unlink("$d/snapshot.json");
-            rmdir($d);
-        }
     }
 }

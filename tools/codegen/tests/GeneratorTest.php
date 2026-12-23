@@ -6,6 +6,7 @@ namespace YcSdk\Codegen\Tests;
 
 use PHPUnit\Framework\TestCase;
 use YcSdk\Codegen\AreaGraph;
+use YcSdk\Codegen\EndpointData;
 use YcSdk\Codegen\Generator;
 use YcSdk\Codegen\GeneratorException;
 
@@ -44,7 +45,7 @@ final class GeneratorTest extends TestCase
     }
 
     /** @return array{Generator, string} */
-    private function generator(string $fixture = 'ok', ?string $out = null, ?string $src = null): array
+    private function generator(string $fixture = 'ok', ?string $out = null, ?string $src = null, ?string $endpoints = null): array
     {
         $root = Fixture::root();
         $out ??= $this->tmpDir() . '/generated';
@@ -56,7 +57,7 @@ final class GeneratorTest extends TestCase
             $src ?? $this->tmpDir(),
             $out,
             $vendor,
-            $root . '/tools/codegen/endpoints',
+            $endpoints ?? $root . '/tools/codegen/fixtures/endpoints',
         );
 
         return [$g, $out];
@@ -98,8 +99,8 @@ final class GeneratorTest extends TestCase
         /** @var array{prefixes: array<string, string>, snapshot: array<string, string>, streaming: list<array{string, string}>} $data */
         $data = require "$out/runtime.php";
 
-        self::assertSame([], $data['prefixes']);
-        self::assertSame([], $data['snapshot']);
+        self::assertSame(['yandex.cloud' => 'cloud'], $data['prefixes']);
+        self::assertSame(['cloud' => 'cloud.example:443'], $data['snapshot']);
         self::assertSame([
             ['yandex.cloud.sample.v1.CasesService', 'Streamed'],
             ['yandex.cloud.sample.v1.WidgetService', 'Chat'],
@@ -140,6 +141,48 @@ final class GeneratorTest extends TestCase
             $g->run();
             self::fail('expected GeneratorException');
         } catch (GeneratorException) {
+            self::assertSame(['marker' => 'x'], self::snapshot($out));
+        }
+    }
+
+    public function testResolveGateFailureKeepsOutput(): void
+    {
+        $ep = $this->tmpDir();
+        file_put_contents("$ep/overrides.json", "{\n  \"prefixes\": {},\n  \"unreachable\": {}\n}\n");
+        file_put_contents("$ep/harvested.json", "{\n  \"map\": {},\n  \"snapshot\": {}\n}\n");
+        [$g, $out] = $this->generator('ok', null, null, $ep);
+        mkdir($out);
+        file_put_contents("$out/marker", 'x');
+
+        try {
+            $g->run();
+            self::fail('expected GeneratorException');
+        } catch (GeneratorException $e) {
+            self::assertStringContainsString('Endpoint resolve gate failed', $e->getMessage());
+            self::assertStringContainsString('no rule', $e->getMessage());
+            self::assertSame(['marker' => 'x'], self::snapshot($out));
+        }
+    }
+
+    public function testMethodKeyInOverridesIsRejected(): void
+    {
+        $ep = $this->tmpDir();
+        copy(__DIR__ . '/../fixtures/endpoints/harvested.json', "$ep/harvested.json");
+        file_put_contents("$ep/overrides.json", EndpointData::canonical([
+            'prefixes' => ['yandex.cloud.iam.v1.IamTokenService.Create' => 'cloud'],
+            'unreachable' => [],
+        ]));
+        [$g, $out] = $this->generator('ok', null, null, $ep);
+        mkdir($out);
+        file_put_contents("$out/marker", 'x');
+
+        try {
+            $g->run();
+            self::fail('expected GeneratorException');
+        } catch (GeneratorException $e) {
+            self::assertStringContainsString('yandex.cloud.iam.v1.IamTokenService.Create', $e->getMessage());
+            self::assertStringContainsString("$ep/overrides.json: prefixes key", $e->getMessage());
+            self::assertStringNotContainsString('overrides.json: overrides.json', $e->getMessage());
             self::assertSame(['marker' => 'x'], self::snapshot($out));
         }
     }

@@ -43,6 +43,7 @@
     "scripts": {
         "test": "phpunit",
         "generate": "@php tools/codegen/generate.php",
+        "harvest": ["Composer\\Config::disableProcessTimeout", "@php tools/codegen/harvest.php"],
         "lint": ["php-cs-fixer fix --dry-run --diff", "phpstan analyse --memory-limit=2G"],
         "fix": "php-cs-fixer fix"
     },

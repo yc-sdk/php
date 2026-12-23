@@ -34,6 +34,7 @@ final class Generator
             $targets = array_values(array_filter(Protoc::targets($this->protoRoot), static fn(string $f): bool => str_starts_with($f, 'yandex/')));
             $set = $this->protoc->descriptorSet([$this->protoRoot, ...$this->extraIncludes], $targets);
             Rewriter::apply($set, $targets);
+            $endpoints = $this->endpoints($set, $targets);
 
             $this->phpOut($set, $targets, $tmp);
             self::assertGoogleMetadata("$tmp/core");
@@ -45,13 +46,39 @@ final class Generator
             $this->assertNoSrcCollisions($names);
 
             $graph = AreaGraph::build($set, $targets);
-            $endpoints = RuntimeData::loadEndpoints($this->endpointsDir);
             $this->replace($tmp, AreaGraph::render($graph), RuntimeData::render($endpoints['prefixes'], $endpoints['snapshot'], $streaming));
 
             return ['areas' => count($graph), 'clients' => $clients, 'files' => self::countFiles($this->outDir)];
         } finally {
             self::rmrf($tmp);
         }
+    }
+
+    /**
+     * @param list<string> $targets
+     * @return array{prefixes: array<string, string>, snapshot: array<string, string>}
+     */
+    private function endpoints(\Google\Protobuf\Internal\FileDescriptorSet $set, array $targets): array
+    {
+        $services = EndpointMap::services($set, $targets);
+        $methods = array_merge(...array_column($services, 'methods'));
+        $overridesFile = $this->endpointsDir . '/overrides.json';
+        $harvestedFile = $this->endpointsDir . '/harvested.json';
+        $overridesJson = EndpointData::load($overridesFile);
+        $harvestedJson = EndpointData::load($harvestedFile);
+        try {
+            $overrides = EndpointData::parseOverrides($overridesJson, $methods);
+        } catch (GeneratorException $e) {
+            throw EndpointData::inFile($overridesFile, $e);
+        }
+        try {
+            $harvested = EndpointData::parseHarvested($harvestedJson);
+        } catch (GeneratorException $e) {
+            throw EndpointData::inFile($harvestedFile, $e);
+        }
+        EndpointMap::check($services, $overrides, $harvested);
+
+        return EndpointMap::fold($services, $overrides, $harvested);
     }
 
     /**

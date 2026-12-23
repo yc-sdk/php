@@ -126,10 +126,25 @@ final class GeneratedClientsTest extends TestCase
         $server->stop();
     }
 
-    public function testFailFast(): void
+    public function testConstructsWithoutOverrides(): void
     {
-        $this->expectException(EndpointException::class);
-        $this->expectExceptionMessage('endpointOverrides');
-        new InstanceClient(new Sdk());
+        self::assertInstanceOf(InstanceClient::class, new InstanceClient(new Sdk()));
+    }
+
+    public function testDiscoveryWiring(): void
+    {
+        $server = FakeServer::start('discovery');
+        $sdk = new Sdk(
+            credentials: new class implements \YcSdk\CredentialsProvider {
+                public function getToken(): string
+                {
+                    return 'tok';
+                }
+            },
+            discoveryUrl: $server->address(),
+            tls: new TlsOptions(rootCerts: FakeServer::rootCert()),
+        );
+        self::assertSame('c:443', $sdk->resolver()->resolve('yandex.cloud.compute.v1.InstanceService', 'Get'));
+        $server->stop();
     }
 }

@@ -34,6 +34,7 @@ final class Generator
             $targets = array_values(array_filter(Protoc::targets($this->protoRoot), static fn(string $f): bool => str_starts_with($f, 'yandex/')));
             $set = $this->protoc->descriptorSet([$this->protoRoot, ...$this->extraIncludes], $targets);
             Rewriter::apply($set, $targets);
+            $endpoints = $this->endpoints($set, $targets);
 
             $this->phpOut($set, $targets, $tmp);
             self::assertGoogleMetadata("$tmp/core");
@@ -45,13 +46,42 @@ final class Generator
             $this->assertNoSrcCollisions($names);
 
             $graph = AreaGraph::build($set, $targets);
-            $endpoints = RuntimeData::loadEndpoints($this->endpointsDir);
             $this->replace($tmp, AreaGraph::render($graph), RuntimeData::render($endpoints['prefixes'], $endpoints['snapshot'], $streaming));
 
             return ['areas' => count($graph), 'clients' => $clients, 'files' => self::countFiles($this->outDir)];
         } finally {
             self::rmrf($tmp);
         }
+    }
+
+    /**
+     * @param list<string> $targets
+     * @return array{prefixes: array<string, string>, snapshot: array<string, string>}
+     */
+    private function endpoints(\Google\Protobuf\Internal\FileDescriptorSet $set, array $targets): array
+    {
+        $services = EndpointMap::services($set, $targets);
+        $methods = [];
+        foreach ($services as $service => $info) {
+            foreach ($info['methods'] as $m) {
+                $methods[] = "$service.$m";
+            }
+        }
+        $overridesFile = $this->endpointsDir . '/overrides.json';
+        $harvestedFile = $this->endpointsDir . '/harvested.json';
+        try {
+            $overrides = EndpointData::parseOverrides(EndpointData::load($overridesFile), $methods);
+        } catch (GeneratorException $e) {
+            throw new GeneratorException("$overridesFile: " . $e->getMessage(), 0, $e);
+        }
+        try {
+            $harvested = EndpointData::parseHarvested(EndpointData::load($harvestedFile));
+        } catch (GeneratorException $e) {
+            throw new GeneratorException("$harvestedFile: " . $e->getMessage(), 0, $e);
+        }
+        EndpointMap::check($services, $overrides, $harvested);
+
+        return EndpointMap::fold($services, $overrides, $harvested);
     }
 
     /**

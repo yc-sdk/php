@@ -159,8 +159,9 @@ final class ProbeGateTest extends TestCase
             self::assertStringContainsString('probe worker 0 failed', $e->getMessage());
         }
         self::assertLessThan(3.0, microtime(true) - $start);
-        exec('pgrep -f ' . escapeshellarg($script), $pids);
-        self::assertSame([], $pids, 'sibling worker still running');
+        // argv form, no shell: a `sh -c` wrapper would carry $script in its own command line and match
+        $pids = self::capture(['pgrep', '-f', $script]);
+        self::assertSame('', $pids, 'sibling worker still running: ' . ($pids === '' ? '' : self::capture(['ps', '-o', 'pid,ppid,stat,args', '-p', str_replace("\n", ',', $pids)])));
         unlink($script);
         self::assertSame($before, glob(sys_get_temp_dir() . '/yc-probe-*') ?: []);
     }
@@ -191,5 +192,17 @@ final class ProbeGateTest extends TestCase
         } finally {
             unlink($script);
         }
+    }
+
+    /** @param list<string> $argv */
+    private static function capture(array $argv): string
+    {
+        $proc = proc_open($argv, [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+        self::assertIsResource($proc);
+        $out = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        proc_close($proc);
+
+        return trim($out);
     }
 }

@@ -10,7 +10,7 @@ Owner's runbook for a manual release. Agents never push tags and never act on Pa
 
 ## Before a release
 
-1. Run Actions, Endpoints, on `main`. If it opens a PR, merge it.
+1. Run Actions, Endpoints, on `main`. The workflow commits nothing: it writes `git diff --stat` to the run summary. If that block is not empty, run `composer harvest && composer generate` locally, commit both results on a branch, open a PR and merge it before tagging.
 2. CI on `main` is green.
 3. Run Actions, Smoke, Run workflow on `main` with an empty `version`. It must be green.
 

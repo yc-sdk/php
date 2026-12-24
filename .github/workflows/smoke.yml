@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Empty: the commit's archive. Set: install this version from Packagist"
+        description: "Empty: the commit's archive. Set: install this version from Packagist, e.g. 0.1.0-rc.0"
         type: string
         default: ""
 

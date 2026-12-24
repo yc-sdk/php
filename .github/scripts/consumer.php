@@ -20,14 +20,18 @@ function fail(string $msg): never
  */
 function run(array $argv, ?string $cwd = null): string
 {
-    $p = proc_open($argv, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $cwd);
+    // stderr goes to a file: no pipe deadlock, and callers get a clean stdout.
+    $errFile = tmpfile() ?: throw new RuntimeException('cannot create a temp file');
+    $p = proc_open($argv, [1 => ['pipe', 'w'], 2 => $errFile], $pipes, $cwd);
     if (!\is_resource($p)) {
         throw new RuntimeException('cannot start ' . $argv[0]);
     }
     $out = (string) stream_get_contents($pipes[1]);
     $code = proc_close($p);
+    rewind($errFile);
+    $err = (string) stream_get_contents($errFile);
     if ($code !== 0) {
-        throw new RuntimeException(implode(' ', $argv) . " exited $code\n$out");
+        throw new RuntimeException(implode(' ', $argv) . " exited $code\n$out$err");
     }
 
     return $out;
@@ -42,6 +46,11 @@ function jsonDecode(string $s): array
     \assert(\is_array($v));
 
     return $v;
+}
+
+function ltrim_v(string $v): string
+{
+    return str_starts_with($v, 'v') ? substr($v, 1) : $v;
 }
 
 function check(string $what, callable $fn): void
@@ -156,7 +165,7 @@ foreach (['full', 'vpc'] as $name) {
         $installed = jsonDecode((string) file_get_contents("$dir/$name/vendor/composer/installed.json"));
         foreach ($installed['packages'] as $pkg) {
             if ($pkg['name'] === 'yc-sdk/yc-sdk') {
-                if (($pkg['version'] ?? null) !== $version || ($zipUrl !== null && ($pkg['dist']['url'] ?? null) !== $zipUrl)) {
+                if (ltrim_v($pkg['version'] ?? '') !== ltrim_v($version) || ($zipUrl !== null && ($pkg['dist']['url'] ?? null) !== $zipUrl)) {
                     throw new RuntimeException('installed version ' . ($pkg['version'] ?? '?') . ', dist ' . ($pkg['dist']['url'] ?? '?'));
                 }
 

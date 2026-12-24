@@ -1,0 +1,64 @@
+name: Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Empty: the commit's archive. Set: install this version from Packagist"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: smoke
+      cancel-in-progress: false # a cancelled run leaves a network behind
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.3"
+          extensions: grpc
+          coverage: none
+          tools: composer:v2
+      - name: Credentials
+        env:
+          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID }}
+        run: |
+          [ -n "$YC_SA_KEY" ] || { echo "::error::secret YC_SA_KEY is empty"; exit 1; }
+          [ -n "$YC_FOLDER_ID" ] || { echo "::error::variable YC_FOLDER_ID is empty"; exit 1; }
+          printf '%s' "$YC_SA_KEY" > "$RUNNER_TEMP/key.json"
+      - name: Consumer
+        env:
+          VERSION: ${{ inputs.version }}
+        run: php .github/scripts/consumer.php "$RUNNER_TEMP/consumer" ${VERSION:+--packagist=$VERSION}
+      - name: quickstart (full)
+        working-directory: ${{ runner.temp }}/consumer/full
+        env:
+          YC_SERVICE_ACCOUNT_KEY_FILE: ${{ runner.temp }}/key.json
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID }}
+        run: php quickstart.php
+      - name: operations (full)
+        working-directory: ${{ runner.temp }}/consumer/full
+        env:
+          YC_SERVICE_ACCOUNT_KEY_FILE: ${{ runner.temp }}/key.json
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID }}
+        run: php operations.php
+      - name: quickstart (vpc)
+        working-directory: ${{ runner.temp }}/consumer/vpc
+        env:
+          YC_SERVICE_ACCOUNT_KEY_FILE: ${{ runner.temp }}/key.json
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID }}
+        run: php quickstart.php
+      - name: operations (vpc)
+        working-directory: ${{ runner.temp }}/consumer/vpc
+        env:
+          YC_SERVICE_ACCOUNT_KEY_FILE: ${{ runner.temp }}/key.json
+          YC_FOLDER_ID: ${{ vars.YC_FOLDER_ID }}
+        run: php operations.php

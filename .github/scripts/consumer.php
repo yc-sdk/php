@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-// Usage: php .github/scripts/consumer.php <dir> [--version=X.Y.Z]
+// Usage: php .github/scripts/consumer.php <dir> [--version=X.Y.Z | --packagist=<version>]
 // Installs the committed HEAD (git archive) the way a Composer consumer would, then checks the result.
+// --packagist installs that exact version from Packagist instead of the archive.
 // <dir> must be empty or missing and outside the repository. It keeps <dir>/full and <dir>/vpc.
 
 const ALLOWLIST = ['php', 'php-64bit', 'ext-grpc', 'ext-openssl', 'google/protobuf', 'google/common-protos', 'grpc/grpc', 'psr/log', 'psr/simple-cache'];
@@ -19,15 +20,14 @@ function fail(string $msg): never
  */
 function run(array $argv, ?string $cwd = null): string
 {
-    $p = proc_open($argv, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $cwd);
+    $p = proc_open($argv, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $cwd);
     if (!\is_resource($p)) {
         throw new RuntimeException('cannot start ' . $argv[0]);
     }
     $out = (string) stream_get_contents($pipes[1]);
-    $err = (string) stream_get_contents($pipes[2]);
     $code = proc_close($p);
     if ($code !== 0) {
-        throw new RuntimeException(implode(' ', $argv) . " exited $code\n$out$err");
+        throw new RuntimeException(implode(' ', $argv) . " exited $code\n$out");
     }
 
     return $out;
@@ -58,9 +58,12 @@ $repo = realpath(__DIR__ . '/../..');
 \assert($repo !== false);
 $dirArg = null;
 $version = null;
+$packagist = null;
 foreach (\array_slice($argv, 1) as $a) {
     if (str_starts_with($a, '--version=')) {
         $version = substr($a, 10);
+    } elseif (str_starts_with($a, '--packagist=')) {
+        $packagist = substr($a, 12);
     } elseif ($dirArg === null && !str_starts_with($a, '--')) {
         $dirArg = $a;
     } else {
@@ -68,7 +71,13 @@ foreach (\array_slice($argv, 1) as $a) {
     }
 }
 if ($dirArg === null) {
-    fail('usage: php .github/scripts/consumer.php <dir> [--version=X.Y.Z]');
+    fail('usage: php .github/scripts/consumer.php <dir> [--version=X.Y.Z | --packagist=<version>]');
+}
+if ($packagist !== null && $version !== null) {
+    fail('--version and --packagist are mutually exclusive');
+}
+if ($packagist === '') {
+    fail('--packagist needs a version');
 }
 
 // Guards: absolute path, not inside the repository, empty or missing.
@@ -93,30 +102,37 @@ if (run(['git', 'status', '--porcelain', '--untracked-files=no'], $repo) !== '')
     fwrite(STDERR, "warning: uncommitted changes are not checked, only the committed HEAD is\n");
 }
 
-$examples = jsonDecode((string) file_get_contents($repo . '/examples/composer.json'));
-$constraint = $examples['require']['yc-sdk/yc-sdk'] ?? '';
-if ($version === null) {
-    if (!preg_match('/^\^(\d+)\.(\d+)$/', (string) $constraint, $m)) {
-        fail("examples/composer.json: yc-sdk/yc-sdk constraint must be ^X.Y, got '$constraint'");
+$zipUrl = null;
+if ($packagist === null) {
+    $examples = jsonDecode((string) file_get_contents($repo . '/examples/composer.json'));
+    $constraint = $examples['require']['yc-sdk/yc-sdk'] ?? '';
+    if ($version === null) {
+        if (!preg_match('/^\^(\d+)\.(\d+)$/', (string) $constraint, $m)) {
+            fail("examples/composer.json: yc-sdk/yc-sdk constraint must be ^X.Y, got '$constraint'");
+        }
+        $version = "$m[1].$m[2].0";
     }
-    $version = "$m[1].$m[2].0";
-}
 
-if (!is_dir($dir . '/dist') && !mkdir($dir . '/dist', 0777, true) || !mkdir($dir . '/repo', 0777, true)) {
-    fail("cannot create directories in $dir");
-}
-$zip = $dir . '/dist/yc-sdk.zip';
-$zipUrl = 'file://' . $zip;
-run(['git', 'archive', '--format=zip', '-o', $zip, 'HEAD'], $repo);
+    if (!mkdir($dir . '/dist', 0777, true) && !is_dir($dir . '/dist') || !mkdir($dir . '/repo', 0777, true)) {
+        fail("cannot create directories in $dir");
+    }
+    $zip = $dir . '/dist/yc-sdk.zip';
+    $zipUrl = 'file://' . $zip;
+    run(['git', 'archive', '--format=zip', '-o', $zip, 'HEAD'], $repo);
 
-$za = new ZipArchive();
-if ($za->open($zip) !== true || ($raw = $za->getFromName('composer.json')) === false) {
-    fail('composer.json not found in the archive');
+    $za = new ZipArchive();
+    if ($za->open($zip) !== true || ($raw = $za->getFromName('composer.json')) === false) {
+        fail('composer.json not found in the archive');
+    }
+    $za->close();
+    $pkgJson = ['version' => $version, 'dist' => ['type' => 'zip', 'url' => $zipUrl, 'shasum' => sha1_file($zip)]] + jsonDecode($raw);
+    file_put_contents($dir . '/repo/packages.json', json_encode(['packages' => ['yc-sdk/yc-sdk' => [$version => $pkgJson]]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+} else {
+    $version = $packagist;
+    if (!is_dir($dir) && !mkdir($dir, 0777, true)) {
+        fail("cannot create $dir");
+    }
 }
-$za->close();
-$pkgJson = jsonDecode($raw) + ['version' => $version, 'dist' => ['type' => 'zip', 'url' => $zipUrl, 'shasum' => sha1_file($zip)]];
-$pkgJson['version'] = $version;
-file_put_contents($dir . '/repo/packages.json', json_encode(['packages' => ['yc-sdk/yc-sdk' => [$version => $pkgJson]]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
 
 foreach (['full', 'vpc'] as $name) {
     $p = "$dir/$name";
@@ -124,20 +140,23 @@ foreach (['full', 'vpc'] as $name) {
     foreach (['composer.json', 'phpstan.neon.dist', ...array_map('basename', glob($repo . '/examples/*.php') ?: [])] as $f) {
         copy("$repo/examples/$f", "$p/$f");
     }
-    run(['composer', 'config', 'repositories.local', 'composer', 'file://' . $dir . '/repo'], $p);
+    if ($zipUrl !== null) {
+        run(['composer', 'config', 'repositories.local', 'composer', 'file://' . $dir . '/repo'], $p);
+    }
     if ($name === 'vpc') {
         run(['composer', 'config', 'scripts.pre-autoload-dump', 'YcSdk\Composer\Cleanup::removeUnusedAreas'], $p);
         run(['composer', 'config', '--json', 'extra.yc-sdk/yc-sdk', '["vpc"]'], $p);
     }
-    check("$name: composer install", fn () => run(['composer', 'install', '--no-interaction', '--no-progress'], $p));
+    $cmd = $packagist === null ? ['install'] : ['require', 'yc-sdk/yc-sdk:' . $packagist];
+    check("$name: composer $cmd[0]", fn () => run(['composer', ...$cmd, '--no-interaction', '--no-progress'], $p));
 }
 
 foreach (['full', 'vpc'] as $name) {
-    check("$name: yc-sdk/yc-sdk $version from $zipUrl", function () use ($dir, $name, $version, $zipUrl): void {
+    check("$name: yc-sdk/yc-sdk $version from " . ($zipUrl ?? 'Packagist'), function () use ($dir, $name, $version, $zipUrl): void {
         $installed = jsonDecode((string) file_get_contents("$dir/$name/vendor/composer/installed.json"));
         foreach ($installed['packages'] as $pkg) {
             if ($pkg['name'] === 'yc-sdk/yc-sdk') {
-                if (($pkg['version'] ?? null) !== $version || ($pkg['dist']['url'] ?? null) !== $zipUrl) {
+                if (($pkg['version'] ?? null) !== $version || ($zipUrl !== null && ($pkg['dist']['url'] ?? null) !== $zipUrl)) {
                     throw new RuntimeException('installed version ' . ($pkg['version'] ?? '?') . ', dist ' . ($pkg['dist']['url'] ?? '?'));
                 }
 
@@ -151,7 +170,8 @@ foreach (['full', 'vpc'] as $name) {
 check('full: dependency tree within the allowlist', function () use ($dir): void {
     $tree = jsonDecode(run(['composer', 'show', '--tree', '--no-dev', '--format=json'], "$dir/full"));
     $roots = $tree['installed'] ?? [];
-    if (\count($roots) !== 1 || $roots[0]['name'] !== 'yc-sdk/yc-sdk') {
+    // A dev branch is listed twice (its branch-alias and dev-main): both have the same requires.
+    if (array_unique(array_column($roots, 'name')) !== ['yc-sdk/yc-sdk']) {
         throw new RuntimeException('expected the single root yc-sdk/yc-sdk, got ' . implode(', ', array_column($roots, 'name')));
     }
     $extra = array_diff(array_column($roots[0]['requires'] ?? [], 'name'), ALLOWLIST);

@@ -108,7 +108,7 @@ if (file_exists($real) && !is_dir($real)) {
 }
 $dir = $real;
 if (run(['git', 'status', '--porcelain', '--untracked-files=no'], $repo) !== '') {
-    fwrite(STDERR, "warning: uncommitted changes are not checked, only the committed HEAD is\n");
+    fwrite(STDERR, "warning: uncommitted changes are not packaged: the package comes from HEAD; examples/ and the check scripts from the working tree\n");
 }
 
 $zipUrl = null;
@@ -157,7 +157,7 @@ foreach (['full', 'vpc'] as $name) {
         run(['composer', 'config', '--json', 'extra.yc-sdk/yc-sdk', '["vpc"]'], $p);
     }
     $cmd = $packagist === null ? ['install'] : ['require', 'yc-sdk/yc-sdk:' . $packagist];
-    check("$name: composer $cmd[0]", fn () => run(['composer', ...$cmd, '--no-interaction', '--no-progress'], $p));
+    check("$name: composer $cmd[0]", fn() => run(['composer', ...$cmd, '--no-interaction', '--no-progress'], $p));
 }
 
 foreach (['full', 'vpc'] as $name) {
@@ -190,8 +190,8 @@ check('full: dependency tree within the allowlist', function () use ($dir): void
 });
 
 foreach (['full', 'vpc'] as $name) {
-    check("$name: phpstan on the examples", fn () => run(['vendor/bin/phpstan', 'analyse', '--no-progress'], "$dir/$name"));
-    check("$name: load-check", fn () => print run([PHP_BINARY, __DIR__ . '/load-check.php', "$dir/$name"]));
+    check("$name: phpstan on the examples", fn() => run(['vendor/bin/phpstan', 'analyse', '--no-progress'], "$dir/$name"));
+    check("$name: load-check", fn() => print run([PHP_BINARY, __DIR__ . '/load-check.php', "$dir/$name"]));
 }
 
 check('vpc: areas Vpc kept, Compute removed', function () use ($dir): void {

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $finder = (new PhpCsFixer\Finder())
-    ->in(__DIR__)
+    ->in([__DIR__, __DIR__ . '/.github'])
     ->exclude(['vendor', 'cloudapi', 'docs', 'generated', 'tools/codegen/.cache']);
 
 return (new PhpCsFixer\Config())

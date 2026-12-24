@@ -55,8 +55,9 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 
 - PHP 8.3 or newer, 64-bit only: `require` has `php`, `php-64bit` and `ext-grpc`. The minimum PHP
   version appears in `require.php` and `config.platform.php` of `composer.json`, the first entry of
-  the `test` matrix and the `lint` job in `.github/workflows/ci.yml`, the toolchain command above
-  and `README.md`. Change all six together. Policy (spec §8.2): the oldest PHP branch that still gets
+  the `test` matrix, the `lint` job and the `consumer` job in `.github/workflows/ci.yml`,
+  `.github/workflows/smoke.yml`, `.github/workflows/endpoints.yml`, the toolchain command above and
+  `README.md` (including the Docker image tags `php:8.3-cli` and `php:8.3-cli-alpine`). Change all nine together. Policy (spec §8.2): the oldest PHP branch that still gets
   security fixes at SDK release time, raised only together with a 0.x minor bump.
 - `composer.lock` is committed and resolved for the minimum PHP (`config.platform.php`).
 - Every PHP file starts with `declare(strict_types=1);`. Style: PER-CS via php-cs-fixer.

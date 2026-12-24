@@ -10,7 +10,7 @@ Owner's runbook for a manual release. Agents never push tags and never act on Pa
 
 ## Before a release
 
-1. Run Actions, Endpoints, on `main`. The workflow commits nothing: it writes `git diff --stat` to the run summary. If that block is not empty, run `composer harvest && composer generate` locally, commit both results on a branch, open a PR and merge it before tagging.
+1. Run Actions, Endpoints, on `main`; the run must be green (its Diff step runs `if: always()`, so a failed harvest leaves an empty diff that reads as "no change"). The workflow commits nothing: it writes `git diff --stat` to the run summary. If the diff in the run summary lists changed files, run `composer harvest && composer generate` locally, commit both results on a branch, open a PR and merge it before tagging.
 2. CI on `main` is green.
 3. Run Actions, Smoke, Run workflow on `main` with an empty `version`. It must be green.
 
@@ -21,7 +21,7 @@ git tag v0.1.0-rc.0 <sha>
 git push origin v0.1.0-rc.0
 ```
 
-`<sha>` is the commit the smoke ran on. Check that `0.1.0-rc.0` appears on the Packagist package page. If it does not appear within a few minutes, press Update on the package page.
+`<sha>` is the commit the smoke ran on. Check that `v0.1.0-rc.0` appears on the Packagist package page. If it does not appear within a few minutes, press Update on the package page.
 
 Then run Actions, Smoke, Run workflow with `version` `0.1.0-rc.0`. Green means the release candidate is accepted.
 
@@ -34,7 +34,7 @@ git tag v0.1.0 <sha>
 git push origin v0.1.0
 ```
 
-Check Packagist as above, then run Actions, Smoke, Run workflow with `version` `0.1.0`. Write the GitHub Release `v0.1.0` by hand: what is included.
+Check that `v0.1.0` appears on Packagist as above, then run Actions, Smoke, Run workflow with `version` `0.1.0`. Write the GitHub Release `v0.1.0` by hand: what is included.
 
 ## Rules
 

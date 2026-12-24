@@ -49,6 +49,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - On PHP 8.5+, ext-grpc segfaults at process exit (grpc/grpc#42242): run tests with `ZEND_DONT_UNLOAD_MODULES=1` (CI does)
 - `composer lint`: php-cs-fixer (dry run, diff) and PHPStan (level max); CI fails on any finding
 - `composer fix`: apply php-cs-fixer
+- `php .github/scripts/consumer.php "$(mktemp -d)/c"`: installs the committed `HEAD` like Composer would and checks it (needs network for Composer)
 
 ## Conventions
 
@@ -69,4 +70,5 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - The protoc version is pinned in `tools/codegen/protoc.json` and matches the minor of `google/protobuf` in `require`: change both together and regenerate.
 - Handwritten core in `src/` must not use the top-level names taken by generated code: `Api`, `Endpoint`, `GPBMetadata`, `Iam`, `MapKeySpec`, `Operation`, and area names.
 - Agents never push tags `v*` and never act on Packagist; these are the owner's steps.
+- `examples/` is a standalone Composer project; its `yc-sdk/yc-sdk` constraint is `^X.Y` of the current minor line and is raised with each minor release
 - Commit messages follow Conventional Commits.

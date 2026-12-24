@@ -3,7 +3,11 @@
 Evergreen Yandex Cloud SDK for PHP: one Composer package, `yc-sdk/yc-sdk`, generated from
 [yandex-cloud/cloudapi](https://github.com/yandex-cloud/cloudapi).
 
-## Requirements
+## Installation
+
+```sh
+composer require yc-sdk/yc-sdk
+```
 
 PHP 8.3 or newer (64-bit) with the [`grpc`](https://github.com/grpc/grpc/tree/master/src/php) extension:
 
@@ -11,11 +15,41 @@ PHP 8.3 or newer (64-bit) with the [`grpc`](https://github.com/grpc/grpc/tree/ma
 pie install grpc/grpc-php-ext   # or: pecl install grpc
 ```
 
-## Quickstart
+### Docker
 
-```sh
-composer require yc-sdk/yc-sdk
+Compiling `ext-grpc` takes 10 to 20 minutes. Build it in its own layer before `COPY` of the application, so Docker caches it.
+
+Debian (`php:8.3-cli`):
+
+```dockerfile
+FROM php:8.3-cli
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git unzip zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && MAKEFLAGS="-j$(nproc)" pecl install grpc \
+    && docker-php-ext-enable grpc
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+WORKDIR /app
+COPY . .
+RUN composer install --no-dev --optimize-autoloader
 ```
+
+Alpine (`php:8.3-cli-alpine`); `libstdc++` and `libgcc` stay at runtime:
+
+```dockerfile
+FROM php:8.3-cli-alpine
+RUN apk add --no-cache libstdc++ libgcc \
+    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers zlib-dev \
+    && MAKEFLAGS="-j$(nproc)" pecl install grpc \
+    && docker-php-ext-enable grpc \
+    && apk del .build-deps
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+WORKDIR /app
+COPY . .
+RUN composer install --no-dev --optimize-autoloader
+```
+
+## Quickstart
 
 ```php
 <?php
@@ -37,6 +71,14 @@ foreach ($networks->listAll(folderId: $folderId) as $network) {
 ```
 
 Set `YC_FOLDER_ID`. Credentials come from `YC_IAM_TOKEN`, `YC_SERVICE_ACCOUNT_KEY_FILE` or the metadata service of a VM.
+
+## Versioning
+
+The 0.x line: API stability is not promised. Breaking changes come from the cloudapi protos and only in minor versions, so require `^0.1`. Call methods with named arguments only. The changelog is GitHub Releases.
+
+## Known issues
+
+On PHP 8.5+, `ext-grpc` segfaults at process exit ([grpc/grpc#42242](https://github.com/grpc/grpc/issues/42242), [grpc/grpc#44014](https://github.com/grpc/grpc/issues/44014)). Workaround: set `ZEND_DONT_UNLOAD_MODULES=1`. php-fpm is affected too: workers crash on exit.
 
 ## Development
 

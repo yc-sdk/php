@@ -7,6 +7,16 @@ on:
         description: "Empty: the commit's archive. Set: install this version from Packagist, e.g. 0.1.0-rc.0"
         type: string
         default: ""
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to check out; empty means the event's own
+        type: string
+        default: ""
+      package_version:
+        description: Version the consumer check gives the commit's archive; empty means the examples' line
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -20,6 +30,8 @@ jobs:
       cancel-in-progress: false # a cancelled run leaves a network behind
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: "8.3"
@@ -37,7 +49,8 @@ jobs:
       - name: Consumer
         env:
           VERSION: ${{ inputs.version }}
-        run: php .github/scripts/consumer.php "$RUNNER_TEMP/consumer" ${VERSION:+--packagist=$VERSION}
+          PACKAGE_VERSION: ${{ inputs.package_version }}
+        run: php .github/scripts/consumer.php "$RUNNER_TEMP/consumer" ${VERSION:+--packagist=$VERSION} ${PACKAGE_VERSION:+--version=$PACKAGE_VERSION}
       - name: quickstart (full)
         working-directory: ${{ runner.temp }}/consumer/full
         env:

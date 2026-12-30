@@ -40,6 +40,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # The head now, not github.sha: a run that waited behind another release must see its result.
+          ref: ${{ github.ref }}
           fetch-depth: 0 # release tags, and the cloudapi history for the ancestor check
           submodules: true
           persist-credentials: false
@@ -49,10 +51,7 @@ jobs:
           extensions: grpc
           coverage: none
           tools: composer:v2
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: tools/codegen/.cache
-          key: protoc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/codegen/protoc.json') }}
+      # No protoc cache on purpose: this job can write to main, so protoc is downloaded and checked on every run.
       # setup-php wrote the job token (contents: write) to Composer's global auth.json. No plugin or script
       # runs until the next step has removed it.
       - run: composer install --no-interaction --no-progress --no-plugins --no-scripts

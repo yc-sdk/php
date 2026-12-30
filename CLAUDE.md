@@ -49,6 +49,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - On PHP 8.5+, ext-grpc segfaults at process exit (grpc/grpc#42242): run tests with `ZEND_DONT_UNLOAD_MODULES=1` (CI does)
 - `composer lint`: php-cs-fixer (dry run, diff) and PHPStan (level max); CI fails on any finding
 - `composer fix`: apply php-cs-fixer
+- `php tools/codegen/release.php --check`: print the version the next release would get and why; changes nothing (needs the release tags)
 - `php .github/scripts/consumer.php "$(mktemp -d)/c"`: installs the committed `HEAD` like Composer would and checks it (needs network for Composer)
 
 ## Conventions
@@ -56,7 +57,7 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - PHP 8.3 or newer, 64-bit only: `require` has `php`, `php-64bit` and `ext-grpc`. The minimum PHP
   version appears in `require.php` and `config.platform.php` of `composer.json`, the first entry of
   the `test` matrix, the `lint` job and the `consumer` job in `.github/workflows/ci.yml`,
-  `.github/workflows/smoke.yml`, `.github/workflows/endpoints.yml`, the toolchain command above and
+  `.github/workflows/smoke.yml`, `.github/workflows/release.yml`, the toolchain command above and
   `README.md` (including the Docker image tags `php:8.3-cli` and `php:8.3-cli-alpine`). Change all nine together. Policy (spec §8.2): the oldest PHP branch that still gets
   security fixes at SDK release time, raised only together with a 0.x minor bump.
 - `composer.lock` is committed and resolved for the minimum PHP (`config.platform.php`).
@@ -70,6 +71,6 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - `generated/` is owned by the generator (`tools/codegen`): never edit it; change the generator, run `composer generate`, commit both. protoc output there is exempt from the `strict_types` and PER-CS rules.
 - The protoc version is pinned in `tools/codegen/protoc.json` and matches the minor of `google/protobuf` in `require`: change both together and regenerate.
 - Handwritten core in `src/` must not use the top-level names taken by generated code: `Api`, `Endpoint`, `GPBMetadata`, `Iam`, `MapKeySpec`, `Operation`, and area names.
-- Agents never push tags `v*` and never act on Packagist; these are the owner's steps.
-- `examples/` is a standalone Composer project; its `yc-sdk/yc-sdk` constraint is `^X.Y` of the current minor line and is raised with each minor release
+- Tags `v*` are pushed by `release.yml`; agents never push them. Agents never act on Packagist. See `RELEASING.md`.
+- `examples/` is a standalone Composer project; its `yc-sdk/yc-sdk` constraint is `^X.Y` of the current minor line and is raised by the release pipeline with each minor release
 - Commit messages follow Conventional Commits.

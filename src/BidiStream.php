@@ -75,6 +75,7 @@ final class BidiStream
 
                 return $result;
             } catch (\Exception $e) {
+                ($this->end)?->__invoke(13);
                 throw ($this->error)(13, "cannot decode {$this->response}: " . $e->getMessage(), $this->initial, [], $e);
             }
         }

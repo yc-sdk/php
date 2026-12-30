@@ -54,12 +54,14 @@ final class Transport
             $end(2); // UNKNOWN: no status arrived
             throw $e;
         }
-        $end($r->status->code);
         if ($r->status->code !== 0) {
+            $end($r->status->code);
             throw ApiException::fromStatus($r->status->code, $r->status->details, $r->metadata, $r->status->metadata, $requestId, $path, $address);
         }
+        $result = self::decode($response, (string) $r->message, $r->metadata, $r->status->metadata, $requestId, $path, $address, $end);
+        $end(0);
 
-        return self::decode($response, (string) $r->message, $r->metadata, $r->status->metadata, $requestId, $path, $address);
+        return $result;
     }
 
     /**
@@ -113,7 +115,7 @@ final class Transport
                 if (!\is_string($m->message)) {
                     break;
                 }
-                yield self::decode($response, $m->message, $im->metadata ?? [], [], $requestId, $path, $address);
+                yield self::decode($response, $m->message, $im->metadata ?? [], [], $requestId, $path, $address, $end);
             }
             /** @var object{status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
             $r = $call->startBatch([\Grpc\OP_RECV_STATUS_ON_CLIENT => true]);
@@ -156,12 +158,14 @@ final class Transport
             $end(2);
             throw $e;
         }
-        $end($r->status->code);
         if ($r->status->code !== 0) {
+            $end($r->status->code);
             throw ApiException::fromStatus($r->status->code, $r->status->details, $r->metadata, $r->status->metadata, $requestId, $path, $address);
         }
+        $result = self::decode($response, (string) $r->message, $r->metadata, $r->status->metadata, $requestId, $path, $address, $end);
+        $end(0);
 
-        return self::decode($response, (string) $r->message, $r->metadata, $r->status->metadata, $requestId, $path, $address);
+        return $result;
     }
 
     /**
@@ -196,9 +200,10 @@ final class Transport
      * @param class-string<T> $class
      * @param array<string, list<string>> $initial
      * @param array<string, list<string>> $trailers
+     * @param \Closure(int): void $end ends the span with INTERNAL on failure
      * @return T
      */
-    private static function decode(string $class, string $bytes, array $initial, array $trailers, string $requestId, string $path, string $address): Message
+    private static function decode(string $class, string $bytes, array $initial, array $trailers, string $requestId, string $path, string $address, \Closure $end): Message
     {
         try {
             $m = new $class();
@@ -206,6 +211,7 @@ final class Transport
 
             return $m;
         } catch (\Exception $e) {
+            $end(13);
             throw ApiException::fromStatus(13, "cannot decode $class: " . $e->getMessage(), $initial, $trailers, $requestId, $path, $address, $e);
         }
     }

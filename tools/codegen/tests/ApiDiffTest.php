@@ -69,6 +69,11 @@ final class ApiDiffTest extends TestCase
             ['`X`: no longer a `Base`', '`X`: no longer a `Countable`'],
         );
         yield 'gained parent' => self::one([], ['parents' => ['Countable']], []);
+        yield 'interface gained a parent' => self::one(
+            ['kind' => 'interface'],
+            ['kind' => 'interface', 'parents' => ['Countable']],
+            ['`X`: now extends `Countable`'],
+        );
         yield 'trait follows the class rules' => self::one(
             ['kind' => 'trait', 'methods' => ['m' => self::method($a)]],
             ['kind' => 'trait', 'methods' => ['m' => self::method()]],
@@ -179,6 +184,8 @@ final class ApiDiffTest extends TestCase
             self::method(field: 'repeated .b.Disk disks'),
             ['`X::m()`: field type `repeated .a.Disk disks` → `repeated .b.Disk disks`'],
         );
+        yield 'field appeared' => self::methods(self::method(), self::method(field: 'string id'), []);
+        yield 'field disappeared' => self::methods(self::method(field: 'string id'), self::method(), []);
         yield 'field unchanged' => self::methods(self::method(field: 'string id'), self::method(field: 'string id'), []);
 
         // constants and cases

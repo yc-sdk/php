@@ -83,6 +83,13 @@ final class ApiDiff
             $lines[] = "`{$name}`: no longer a `{$parent}`";
         }
 
+        // A user's implementation of an interface lacks the methods of a new parent.
+        if ($old['kind'] === 'interface') {
+            foreach (array_diff($new['parents'], $old['parents']) as $parent) {
+                $lines[] = "`{$name}`: now extends `{$parent}`";
+            }
+        }
+
         $removed = array_keys(array_diff_key($old['methods'], $new['methods']));
         if ($removed !== []) {
             $lines[] = "`{$name}`: methods removed: " . implode(', ', $removed);

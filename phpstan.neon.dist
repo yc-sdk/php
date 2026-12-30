@@ -16,3 +16,4 @@ parameters:
         - tools/codegen/harvest.php
         - tools/codegen/probe-worker.php
         - tools/codegen/api-dump.php
+        - tools/codegen/release.php

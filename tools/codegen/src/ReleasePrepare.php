@@ -92,11 +92,28 @@ final class ReleasePrepare
             } else {
                 throw new GeneratorException("cannot dump the API of {$base}: {$old}");
             }
+            // Only now: like --minor, a marked commit does not excuse a base whose API dump fails.
+            array_push($reasons, ...$this->breakingCommits($base));
 
             return ['reasons' => $reasons, 'areas' => $this->changedAreas($base, self::areaNames($this->root) + $baseAreas)];
         } finally {
             self::exec(['rm', '-rf', $tmp]);
         }
+    }
+
+    /** @return list<string> one reason per commit since $base that ships and is marked as breaking */
+    private function breakingCommits(string $base): array
+    {
+        $log = $this->git('log', '--no-merges', '--format=%h %s', "{$base}..HEAD", '--', 'src', 'generated', 'composer.json');
+        $reasons = [];
+        foreach (self::lines($log) as $line) {
+            [$sha, $subject] = explode(' ', $line, 2) + [1 => ''];
+            if (Release::isBreaking($subject)) {
+                $reasons[] = "commit {$sha}: {$subject}";
+            }
+        }
+
+        return $reasons;
     }
 
     /** @return array{release: bool, version?: string, attention: bool} */

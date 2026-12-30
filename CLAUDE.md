@@ -73,4 +73,4 @@ Every implementer and reviewer subagent prompt MUST include this section verbati
 - Handwritten core in `src/` must not use the top-level names taken by generated code: `Api`, `Endpoint`, `GPBMetadata`, `Iam`, `MapKeySpec`, `Operation`, and area names.
 - Tags `v*` are pushed by `release.yml`; agents never push them. Agents never act on Packagist. See `RELEASING.md`.
 - `examples/` is a standalone Composer project; its `yc-sdk/yc-sdk` constraint is `^X.Y` of the current minor line and is raised by the release pipeline with each minor release
-- Commit messages follow Conventional Commits.
+- Commit messages follow Conventional Commits. A change in `src/` that breaks behavior without changing a signature carries `!` (`fix(core)!: …`): the release pipeline then makes a minor.

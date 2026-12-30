@@ -89,6 +89,35 @@ final class ReleasePrepareTest extends TestCase
         self::assertSame(['`require`: `php` `^8.3` → `^8.4`'], $this->release()->decide('v0.1.0')['reasons']);
     }
 
+    public function testBreakingCommitIsReason(): void
+    {
+        $this->thing('public function go(): void { echo 1; }');
+        $this->commit('fix(core)!: go prints');
+        $sha = trim($this->git($this->root, 'log', '-1', '--format=%h'));
+
+        self::assertSame(["commit {$sha}: fix(core)!: go prints"], $this->release()->decide('v0.1.0')['reasons']);
+    }
+
+    public function testBreakingCommitThatShipsNothingIsNoReason(): void
+    {
+        $this->write('README.md', 'x');
+        $this->commit('ci!: elsewhere');
+
+        self::assertSame([], $this->release()->decide('v0.1.0')['reasons']);
+    }
+
+    public function testBreakingCommitWithBrokenBaseFails(): void
+    {
+        $this->breakBase();
+        $this->thing('public function go(): void { echo 1; }');
+        $this->commit('fix!: go prints');
+
+        $this->expectException(GeneratorException::class);
+        $this->expectExceptionMessage('cannot dump the API of v0.1.0');
+
+        $this->release()->decide('v0.1.0');
+    }
+
     public function testBrokenCurrentTreeFails(): void
     {
         $this->write('composer.json', '{"require": {"php": "^8.4"}}');
@@ -243,7 +272,7 @@ final class ReleasePrepareTest extends TestCase
         $this->commit('feat: many');
         $this->git($this->root, 'tag', '-f', 'v0.1.0');
         $this->thing('');
-        $this->commit('feat!: none');
+        $this->commit('feat: none');
 
         $this->release()->prepare($this->out, false);
 

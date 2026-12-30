@@ -16,6 +16,12 @@ final class Release
         return $releases === [] ? null : $releases[count($releases) - 1];
     }
 
+    /** Whether Conventional Commits mark the commit as breaking: `type!:` or `type(scope)!:`. */
+    public static function isBreaking(string $subject): bool
+    {
+        return preg_match('/^[a-z]+(\([^()]*\))?!:/i', $subject) === 1;
+    }
+
     public static function next(string $tag, bool $minor): string
     {
         [, $y, $z] = array_map(intval(...), explode('.', $tag)) + [0, 0, 0];

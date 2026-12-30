@@ -19,6 +19,17 @@ final class ReleaseTest extends TestCase
         self::assertNull(Release::lastTag(['v0.1.0-rc.0', 'x']));
     }
 
+    #[TestWith(['fix(core)!: x', true])]
+    #[TestWith(['feat!: x', true])]
+    #[TestWith(['fix(core): wow!: x', false])]
+    #[TestWith(['chore(release): v0.1.1', false])]
+    #[TestWith(['Merge pull request #1 from a/b', false])]
+    #[TestWith(['feat: drop x!', false])]
+    public function testIsBreaking(string $subject, bool $breaking): void
+    {
+        self::assertSame($breaking, Release::isBreaking($subject));
+    }
+
     #[TestWith([true, '0.2.0'])]
     #[TestWith([false, '0.1.4'])]
     public function testNext(bool $minor, string $version): void

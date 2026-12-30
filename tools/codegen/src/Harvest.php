@@ -12,43 +12,68 @@ final class Harvest
     public const GO_MAP_URL = 'https://raw.githubusercontent.com/yandex-cloud/go-sdk/v2/services/endpoints/dynamic_endpoints.go';
     public const DISCOVERY = 'api.cloud.yandex.net:443';
 
-    public static function fetchGoMap(string $url = self::GO_MAP_URL): string
-    {
-        // fopen + wrapper_data instead of $http_response_header: it is undefined on a failed connect and deprecated in PHP 8.4
-        $stream = @fopen($url, 'r', false, stream_context_create(['http' => ['timeout' => 30, 'ignore_errors' => true]]));
-        if ($stream === false) {
-            $why = error_get_last()['message'] ?? '';
-            throw new GeneratorException(rtrim("Cannot download $url: $why", ': '));
-        }
-        $meta = stream_get_meta_data($stream);
-        $body = (string) stream_get_contents($stream);
-        $timedOut = stream_get_meta_data($stream)['timed_out'];
-        fclose($stream);
-        if ($timedOut) {
-            throw new GeneratorException("Cannot download $url: timed out");
-        }
-        $status = '';
-        foreach (is_array($meta['wrapper_data'] ?? null) ? $meta['wrapper_data'] : [] as $line) {
-            if (is_string($line) && str_starts_with($line, 'HTTP/')) {
-                $status = $line; // the last one: redirects add earlier status lines
-            }
-        }
-        if (preg_match('#^HTTP/\S+ 200\b#', $status) !== 1) {
-            throw new GeneratorException("Cannot download $url: $status");
-        }
+    /** Pauses in seconds between attempts: four attempts in all. */
+    public const DELAYS = [10.0, 30.0, 60.0];
 
-        return $body;
+    /**
+     * Fetches the go-sdk map; a connection failure, a timeout, HTTP 429 or 5xx are retried.
+     *
+     * @param list<float> $delays
+     */
+    public static function fetchGoMap(string $url = self::GO_MAP_URL, array $delays = self::DELAYS): string
+    {
+        return self::withRetries($delays, static function () use ($url): array {
+            // fopen + wrapper_data instead of $http_response_header: it is undefined on a failed connect and deprecated in PHP 8.4
+            $stream = @fopen($url, 'r', false, stream_context_create(['http' => ['timeout' => 30, 'ignore_errors' => true]]));
+            if ($stream === false) {
+                $why = error_get_last()['message'] ?? '';
+
+                return [null, rtrim("Cannot download $url: $why", ': ')];
+            }
+            $meta = stream_get_meta_data($stream);
+            $body = (string) stream_get_contents($stream);
+            $timedOut = stream_get_meta_data($stream)['timed_out'];
+            fclose($stream);
+            if ($timedOut) {
+                return [null, "Cannot download $url: timed out"];
+            }
+            $status = '';
+            foreach (is_array($meta['wrapper_data'] ?? null) ? $meta['wrapper_data'] : [] as $line) {
+                if (is_string($line) && str_starts_with($line, 'HTTP/')) {
+                    $status = $line; // the last one: redirects add earlier status lines
+                }
+            }
+            if (preg_match('#^HTTP/\S+ 200\b#', $status) === 1) {
+                return [$body, null];
+            }
+            $code = preg_match('#^HTTP/\S+ (\d{3})\b#', $status, $m) === 1 ? (int) $m[1] : 0;
+            if ($code === 429 || $code >= 500) {
+                return [null, "Cannot download $url: $status"];
+            }
+
+            throw new GeneratorException("Cannot download $url: $status");
+        });
     }
 
-    /** @return array<string, string> id => address */
-    public static function listEndpoints(string $address = self::DISCOVERY, ?string $rootCert = null): array
+    /**
+     * @param list<float> $delays
+     * @return array<string, string> id => address
+     */
+    public static function listEndpoints(string $address = self::DISCOVERY, ?string $rootCert = null, array $delays = self::DELAYS): array
     {
-        $channel = ProbeWorker::channel($address, $rootCert);
-        try {
-            $r = ProbeWorker::call($channel, '/yandex.cloud.endpoint.ApiEndpointService/List', 30.0);
-        } finally {
-            $channel->close();
-        }
+        $r = self::withRetries($delays, static function () use ($address, $rootCert): array {
+            $channel = ProbeWorker::channel($address, $rootCert);
+            try {
+                $call = ProbeWorker::call($channel, '/yandex.cloud.endpoint.ApiEndpointService/List', 30.0);
+            } finally {
+                $channel->close();
+            }
+            if ($call['code'] === 14 || $call['code'] === 4) { // UNAVAILABLE, DEADLINE_EXCEEDED
+                return [null, 'List failed: ' . Probe::codeName($call['code']) . ' ' . $call['details']];
+            }
+
+            return [$call, null];
+        });
         if ($r['code'] !== 0 || $r['message'] === null) {
             throw new GeneratorException('List failed: ' . Probe::codeName($r['code']) . ' ' . $r['details']);
         }
@@ -67,6 +92,34 @@ final class Harvest
         ksort($snapshot, SORT_STRING);
 
         return $snapshot;
+    }
+
+    /**
+     * Runs $attempt until it returns a value, or returns [null, $reason] for a transient failure.
+     * A transient failure is retried after the next pause; after the last one it throws with $reason.
+     * Any GeneratorException from $attempt is final.
+     *
+     * @template T
+     * @param list<float> $delays
+     * @param \Closure(): (array{T, null}|array{null, string}) $attempt
+     * @return T
+     */
+    private static function withRetries(array $delays, \Closure $attempt): mixed
+    {
+        $result = $attempt();
+        foreach ($delays as $delay) {
+            if ($result[1] === null) {
+                break;
+            }
+            fwrite(STDERR, "harvest: {$result[1]}; retrying in {$delay} s\n");
+            usleep((int) ($delay * 1e6));
+            $result = $attempt();
+        }
+        if ($result[1] !== null) {
+            throw new GeneratorException($result[1]);
+        }
+
+        return $result[0];
     }
 
     /**

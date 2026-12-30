@@ -80,7 +80,57 @@ final class HarvestTest extends TestCase
     public function testFetchGoMapUnreachable(): void
     {
         $this->expectException(GeneratorException::class);
-        Harvest::fetchGoMap('http://127.0.0.1:1/');
+        Harvest::fetchGoMap('http://127.0.0.1:1/', []);
+    }
+
+    public function testFetchGoMapRetries429(): void
+    {
+        $body = "var m = map[protoreflect.FullName]string{}\n";
+        $server = HttpServer::start(__DIR__ . '/../../../tests/Support/metadata-router.php', ['fail' => 2, 'failStatus' => 429, 'status' => 200, 'body' => $body]);
+        try {
+            self::assertSame($body, Harvest::fetchGoMap($server->url('/x'), [0.0, 0.0, 0.0]));
+            self::assertCount(3, $server->requests());
+        } finally {
+            $server->stop();
+        }
+    }
+
+    public function testFetchGoMapGivesUp(): void
+    {
+        $server = HttpServer::start(__DIR__ . '/../../../tests/Support/metadata-router.php', ['fail' => 9, 'failStatus' => 503]);
+        try {
+            $this->expectException(GeneratorException::class);
+            $this->expectExceptionMessage('503');
+            try {
+                Harvest::fetchGoMap($server->url('/x'), [0.0, 0.0]);
+            } finally {
+                self::assertCount(3, $server->requests());
+            }
+        } finally {
+            $server->stop();
+        }
+    }
+
+    public function testFetchGoMapDoesNotRetry404(): void
+    {
+        $server = HttpServer::start(__DIR__ . '/../../../tests/Support/metadata-router.php', ['status' => 404]);
+        try {
+            $this->expectException(GeneratorException::class);
+            try {
+                Harvest::fetchGoMap($server->url('/x'), [0.0, 0.0]);
+            } finally {
+                self::assertCount(1, $server->requests());
+            }
+        } finally {
+            $server->stop();
+        }
+    }
+
+    public function testListRetriesUnavailable(): void
+    {
+        $this->expectException(GeneratorException::class);
+        $this->expectExceptionMessage('List failed: UNAVAILABLE');
+        Harvest::listEndpoints('localhost:1', null, [0.0]);
     }
 
     private const REL = 'tools/codegen/endpoints/harvested.json';

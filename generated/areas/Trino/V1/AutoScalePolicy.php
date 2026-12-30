@@ -26,6 +26,14 @@ class AutoScalePolicy extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>int64 max_count = 2 [json_name = "maxCount", (.yandex.cloud.value) = "1-512"];</code>
      */
     protected $max_count = 0;
+    /**
+     * Settings of worker autoscaling.
+     * On update of the whole policy an omitted value keeps the current settings
+     * and an empty value resets every setting to its default.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.trino.v1.AutoScalePolicy.ScalingConfig scaling_config = 3 [json_name = "scalingConfig"];</code>
+     */
+    protected $scaling_config = null;
 
     /**
      * Constructor.
@@ -37,6 +45,10 @@ class AutoScalePolicy extends \Google\Protobuf\Internal\Message
      *           Minimum number of worker instances.
      *     @type int|string $max_count
      *           Maximum number of worker instances.
+     *     @type \YcSdk\Trino\V1\AutoScalePolicy\ScalingConfig $scaling_config
+     *           Settings of worker autoscaling.
+     *           On update of the whole policy an omitted value keeps the current settings
+     *           and an empty value resets every setting to its default.
      * }
      */
     public function __construct($data = null)
@@ -93,6 +105,45 @@ class AutoScalePolicy extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkInt64($var);
         $this->max_count = $var;
+
+        return $this;
+    }
+
+    /**
+     * Settings of worker autoscaling.
+     * On update of the whole policy an omitted value keeps the current settings
+     * and an empty value resets every setting to its default.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.trino.v1.AutoScalePolicy.ScalingConfig scaling_config = 3 [json_name = "scalingConfig"];</code>
+     * @return \YcSdk\Trino\V1\AutoScalePolicy\ScalingConfig|null
+     */
+    public function getScalingConfig()
+    {
+        return $this->scaling_config;
+    }
+
+    public function hasScalingConfig()
+    {
+        return isset($this->scaling_config);
+    }
+
+    public function clearScalingConfig()
+    {
+        unset($this->scaling_config);
+    }
+
+    /**
+     * Settings of worker autoscaling.
+     * On update of the whole policy an omitted value keeps the current settings
+     * and an empty value resets every setting to its default.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.trino.v1.AutoScalePolicy.ScalingConfig scaling_config = 3 [json_name = "scalingConfig"];</code>
+     * @param \YcSdk\Trino\V1\AutoScalePolicy\ScalingConfig $var
+     * @return $this
+     */
+    public function setScalingConfig(\YcSdk\Trino\V1\AutoScalePolicy\ScalingConfig|null $var)
+    {
+        $this->scaling_config = $var;
 
         return $this;
     }

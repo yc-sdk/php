@@ -58,12 +58,19 @@ class ApplicationClient
             ['name', 'getName', true, false],
             ['service_provider', 'getServiceProvider', false, true],
             ['attribute_mapping', 'getAttributeMapping', false, true],
+            ['group_claims_settings', 'getGroupClaimsSettings', false, true],
         ]],
         \YcSdk\Organizationmanager\V1\Idp\Application\Saml\DeleteApplicationRequest::class => ['yandex.cloud.organizationmanager.v1.idp.application.saml.DeleteApplicationRequest', [
             ['application_id', 'getApplicationId', true, false],
         ]],
         \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GetApplicationRequest::class => ['yandex.cloud.organizationmanager.v1.idp.application.saml.GetApplicationRequest', [
             ['application_id', 'getApplicationId', true, false],
+        ]],
+        \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupClaimsSettings::class => ['yandex.cloud.organizationmanager.v1.idp.application.saml.GroupClaimsSettings', [
+            ['mapping', 'getMapping', false, true],
+        ]],
+        \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupMappingEntry::class => ['yandex.cloud.organizationmanager.v1.idp.application.saml.GroupMappingEntry', [
+            ['group_id', 'getGroupId', true, false],
         ]],
         \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListApplicationsRequest::class => ['yandex.cloud.organizationmanager.v1.idp.application.saml.ListApplicationsRequest', [
             ['organization_id', 'getOrganizationId', true, false],
@@ -93,6 +100,7 @@ class ApplicationClient
             ['application_id', 'getApplicationId', true, false],
             ['service_provider', 'getServiceProvider', false, true],
             ['attribute_mapping', 'getAttributeMapping', false, true],
+            ['group_claims_settings', 'getGroupClaimsSettings', false, true],
         ]],
         \YcSdk\Organizationmanager\V1\Idp\Application\Saml\UpdateAssignmentsRequest::class => ['yandex.cloud.organizationmanager.v1.idp.application.saml.UpdateAssignmentsRequest', [
             ['application_id', 'getApplicationId', true, false],
@@ -203,6 +211,8 @@ class ApplicationClient
      * @param \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SecuritySettingsSpec|null $securitySettings Security settings for the SAML application.
      * @param \YcSdk\Organizationmanager\V1\Idp\Application\Saml\AttributeMappingSpec|null $attributeMapping Attribute mapping configuration for the SAML application.
      * @param \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupClaimsSettings|null $groupClaimsSettings Group claims settings for the SAML application.
+     * @param bool|null $visibleInMyApps Whether the application is visible to assigned users in the My Applications portal. Default value: false.
+     * @param string|null $displayName Convenient name of the application.
      * @return \YcSdk\OperationHandle<\YcSdk\Organizationmanager\V1\Idp\Application\Saml\CreateApplicationMetadata, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\Application>
      */
     public function create(
@@ -214,6 +224,8 @@ class ApplicationClient
         ?\YcSdk\Organizationmanager\V1\Idp\Application\Saml\SecuritySettingsSpec $securitySettings = null,
         ?\YcSdk\Organizationmanager\V1\Idp\Application\Saml\AttributeMappingSpec $attributeMapping = null,
         ?\YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupClaimsSettings $groupClaimsSettings = null,
+        ?bool $visibleInMyApps = null,
+        ?string $displayName = null,
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\OperationHandle {
         $request = new \YcSdk\Organizationmanager\V1\Idp\Application\Saml\CreateApplicationRequest();
@@ -237,6 +249,12 @@ class ApplicationClient
         if ($groupClaimsSettings !== null) {
             $request->setGroupClaimsSettings($groupClaimsSettings);
         }
+        if ($visibleInMyApps !== null) {
+            $request->setVisibleInMyApps($visibleInMyApps);
+        }
+        if ($displayName !== null) {
+            $request->setDisplayName($displayName);
+        }
         return $this->stub->operation('Create', $request, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\CreateApplicationMetadata::class, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\Application::class, $options);
     }
 
@@ -252,6 +270,8 @@ class ApplicationClient
      * @param \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SecuritySettings|null $securitySettings New security settings for the SAML application.
      * @param \YcSdk\Organizationmanager\V1\Idp\Application\Saml\AttributeMappingSpec|null $attributeMapping New attribute mapping configuration for the SAML application.
      * @param \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupClaimsSettings|null $groupClaimsSettings New group claims settings for the SAML application.
+     * @param bool|null $visibleInMyApps Whether the application is visible to assigned users in the My Applications portal. Default value: false.
+     * @param string|null $displayName Convenient name of the application.
      * @return \YcSdk\OperationHandle<\YcSdk\Organizationmanager\V1\Idp\Application\Saml\UpdateApplicationMetadata, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\Application>
      */
     public function update(
@@ -264,6 +284,8 @@ class ApplicationClient
         ?\YcSdk\Organizationmanager\V1\Idp\Application\Saml\SecuritySettings $securitySettings = null,
         ?\YcSdk\Organizationmanager\V1\Idp\Application\Saml\AttributeMappingSpec $attributeMapping = null,
         ?\YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupClaimsSettings $groupClaimsSettings = null,
+        ?bool $visibleInMyApps = null,
+        ?string $displayName = null,
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\OperationHandle {
         $request = new \YcSdk\Organizationmanager\V1\Idp\Application\Saml\UpdateApplicationRequest();
@@ -291,6 +313,12 @@ class ApplicationClient
         }
         if ($groupClaimsSettings !== null) {
             $request->setGroupClaimsSettings($groupClaimsSettings);
+        }
+        if ($visibleInMyApps !== null) {
+            $request->setVisibleInMyApps($visibleInMyApps);
+        }
+        if ($displayName !== null) {
+            $request->setDisplayName($displayName);
         }
         return $this->stub->operation('Update', $request, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\UpdateApplicationMetadata::class, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\Application::class, $options);
     }

@@ -7,6 +7,7 @@ namespace YcSdk\Tests\Internal;
 use Google\Protobuf\StringValue;
 use PHPUnit\Framework\TestCase;
 use YcSdk\CallOptions;
+use YcSdk\Credentials;
 use YcSdk\CredentialsProvider;
 use YcSdk\Exception\ApiException;
 use YcSdk\Exception\CredentialsException;
@@ -128,6 +129,26 @@ final class TransportTest extends TestCase
             self::assertSame('/test.Echo/Fail', $e->method);
             self::assertSame($this->server->address(), $e->endpoint);
             self::assertSame($this->metadata()['x-request-id'][0], $e->requestId);
+        }
+    }
+
+    public function testEmptyIamTokenRejected(): void
+    {
+        $this->expectException(CredentialsException::class);
+        Credentials::iamToken('');
+    }
+
+    public function testUndecodableResponseIsApiException(): void
+    {
+        try {
+            $this->call($this->sdk(), 'Garbage');
+            self::fail('ApiException expected');
+        } catch (ApiException $e) {
+            self::assertSame('INTERNAL', $e->codeName());
+            self::assertSame('/test.Echo/Garbage', $e->method);
+            self::assertSame('st', $e->serverTraceId);
+            self::assertSame($this->metadata()['x-request-id'][0], $e->requestId);
+            self::assertNotNull($e->getPrevious());
         }
     }
 

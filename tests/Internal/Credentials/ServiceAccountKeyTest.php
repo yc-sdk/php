@@ -103,6 +103,17 @@ final class ServiceAccountKeyTest extends TestCase
         Credentials::serviceAccountKeyFile('/nonexistent/key.json');
     }
 
+    public function testNonRsaKeyRejectedAtCreation(): void
+    {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        self::assertNotFalse($key);
+        openssl_pkey_export($key, $pem);
+        self::assertIsString($pem);
+        $this->expectException(CredentialsException::class);
+        $this->expectExceptionMessage('RSA');
+        Credentials::serviceAccountKey($this->keyData($pem));
+    }
+
     public function testUnboundProviderThrows(): void
     {
         $this->expectException(CredentialsException::class);

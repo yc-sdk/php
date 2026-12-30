@@ -40,6 +40,12 @@ class ListSignatureCertificatesRequest extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>string filter = 4 [json_name = "filter", (.yandex.cloud.length) = "<=1000"];</code>
      */
     protected $filter = '';
+    /**
+     * Type of certificates to list.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.organizationmanager.v1.idp.application.saml.SignatureCertificateType type = 5 [json_name = "type"];</code>
+     */
+    protected $type = 0;
 
     /**
      * Constructor.
@@ -55,6 +61,8 @@ class ListSignatureCertificatesRequest extends \Google\Protobuf\Internal\Message
      *           Page token for pagination.
      *     @type string $filter
      *           A filter expression that filters resources listed in the response.
+     *     @type int $type
+     *           Type of certificates to list.
      * }
      */
     public function __construct($data = null)
@@ -163,6 +171,32 @@ class ListSignatureCertificatesRequest extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkString($var, true);
         $this->filter = $var;
+
+        return $this;
+    }
+
+    /**
+     * Type of certificates to list.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.organizationmanager.v1.idp.application.saml.SignatureCertificateType type = 5 [json_name = "type"];</code>
+     * @return int one of the values in {@see \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificateType}
+     */
+    public function getType()
+    {
+        return $this->type;
+    }
+
+    /**
+     * Type of certificates to list.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.organizationmanager.v1.idp.application.saml.SignatureCertificateType type = 5 [json_name = "type"];</code>
+     * @param int $var one of the values in {@see \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificateType}
+     * @return $this
+     */
+    public function setType(int $var)
+    {
+        GPBUtil::checkEnum($var, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificateType::class);
+        $this->type = $var;
 
         return $this;
     }

@@ -37,7 +37,7 @@ class TrailClient
         ]],
         \YcSdk\Audittrails\V1\CreateTrailRequest::class => ['yandex.cloud.audittrails.v1.CreateTrailRequest', [
             ['folder_id', 'getFolderId', true, false],
-            ['destination', 'getDestination', true, false],
+            ['destination', 'getDestination', true, true],
             ['service_account_id', 'getServiceAccountId', true, false],
             ['filter', 'getFilter', false, true],
             ['filtering_policy', 'getFilteringPolicy', false, true],
@@ -59,6 +59,9 @@ class TrailClient
             ['resource_scopes', 'getResourceScopes', false, true],
             ['include_rules', 'getIncludeRules', false, true],
             ['exclude_rules', 'getExcludeRules', false, true],
+        ]],
+        \YcSdk\Audittrails\V1\Trail\Destination::class => ['yandex.cloud.audittrails.v1.Trail.Destination', [
+            ['serverless_trigger', 'getServerlessTrigger', false, true],
         ]],
         \YcSdk\Audittrails\V1\Trail\EventFilter::class => ['yandex.cloud.audittrails.v1.Trail.EventFilter', [
             ['filters', 'getFilters', false, true],
@@ -110,8 +113,12 @@ class TrailClient
             ['id', 'getId', true, false],
             ['type', 'getType', true, false],
         ]],
+        \YcSdk\Audittrails\V1\Trail\ServerlessTrigger::class => ['yandex.cloud.audittrails.v1.Trail.ServerlessTrigger', [
+            ['serverless_trigger_id', 'getServerlessTriggerId', true, false],
+        ]],
         \YcSdk\Audittrails\V1\UpdateTrailRequest::class => ['yandex.cloud.audittrails.v1.UpdateTrailRequest', [
             ['trail_id', 'getTrailId', true, false],
+            ['destination', 'getDestination', false, true],
             ['filter', 'getFilter', false, true],
             ['filtering_policy', 'getFilteringPolicy', false, true],
         ]],

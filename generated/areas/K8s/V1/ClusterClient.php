@@ -229,6 +229,10 @@ class ClusterClient
      * @param string|null $gatewayIpv4Address Gateway IPv4 address.
      * @param int|null $releaseChannel Release channel for the master. Values: {@see \YcSdk\K8s\V1\ReleaseChannel}.
      * @param \YcSdk\K8s\V1\KMSProvider|null $kmsProvider KMS provider configuration.
+     * @param \YcSdk\K8s\V1\NativeNetworking|null $nativeNetworking Managed networking in the cluster including VPC native routing (default on create when network_implementation is unset and network_policy.provider is not CALICO).
+     * @param \YcSdk\K8s\V1\Calico|null $calico Managed Calico CNI.
+     * @param \YcSdk\K8s\V1\ManageNetworkRoutes|null $manageNetworkRoutes Bring-your-own CNI - service manages VPC routes to direct traffic to pod IPs to the nodes the pods are deployed on.
+     * @param \YcSdk\K8s\V1\UnmanagedNetworking|null $unmanagedNetworking Bring-your-own CNI - service does not manage VPC routes.
      * @return \YcSdk\OperationHandle<\YcSdk\K8s\V1\CreateClusterMetadata, \YcSdk\K8s\V1\Cluster>
      */
     public function create(
@@ -246,11 +250,15 @@ class ClusterClient
         ?\YcSdk\K8s\V1\NetworkPolicy $networkPolicy = null,
         ?\YcSdk\K8s\V1\KMSProvider $kmsProvider = null,
         ?\YcSdk\K8s\V1\Cilium $cilium = null,
+        ?\YcSdk\K8s\V1\NativeNetworking $nativeNetworking = null,
+        ?\YcSdk\K8s\V1\Calico $calico = null,
+        ?\YcSdk\K8s\V1\ManageNetworkRoutes $manageNetworkRoutes = null,
+        ?\YcSdk\K8s\V1\UnmanagedNetworking $unmanagedNetworking = null,
         ?\YcSdk\K8s\V1\WorkloadIdentityFederationSpec $workloadIdentityFederation = null,
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\OperationHandle {
         $this->stub->oneof('yandex.cloud.k8s.v1.CreateClusterRequest.internet_gateway', ['gatewayIpv4Address' => $gatewayIpv4Address]);
-        $this->stub->oneof('yandex.cloud.k8s.v1.CreateClusterRequest.network_implementation', ['cilium' => $cilium]);
+        $this->stub->oneof('yandex.cloud.k8s.v1.CreateClusterRequest.network_implementation', ['cilium' => $cilium, 'nativeNetworking' => $nativeNetworking, 'calico' => $calico, 'manageNetworkRoutes' => $manageNetworkRoutes, 'unmanagedNetworking' => $unmanagedNetworking]);
         $request = new \YcSdk\K8s\V1\CreateClusterRequest();
         $request->setFolderId($folderId);
         $request->setMasterSpec($masterSpec);
@@ -285,6 +293,18 @@ class ClusterClient
         }
         if ($cilium !== null) {
             $request->setCilium($cilium);
+        }
+        if ($nativeNetworking !== null) {
+            $request->setNativeNetworking($nativeNetworking);
+        }
+        if ($calico !== null) {
+            $request->setCalico($calico);
+        }
+        if ($manageNetworkRoutes !== null) {
+            $request->setManageNetworkRoutes($manageNetworkRoutes);
+        }
+        if ($unmanagedNetworking !== null) {
+            $request->setUnmanagedNetworking($unmanagedNetworking);
         }
         if ($workloadIdentityFederation !== null) {
             $request->setWorkloadIdentityFederation($workloadIdentityFederation);

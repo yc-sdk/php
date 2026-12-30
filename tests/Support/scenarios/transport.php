@@ -15,6 +15,11 @@ return [
         $call->write($message);
         $call->finish();
     },
+    '/test.Echo/Garbage' => static function (ServerCall $call): void {
+        $call->read();
+        $call->write("\x0a\x05ab"); // truncated field
+        $call->finish(0, '', ['x-server-trace-id' => ['st']]);
+    },
     '/test.Echo/Fail' => static function (ServerCall $call): void {
         $call->finish(5, 'nf', ['x-server-trace-id' => ['st']]);
     },

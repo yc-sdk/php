@@ -55,6 +55,7 @@ class UpdateClusterRequest extends \Google\Protobuf\Internal\Message
      */
     protected $name = '';
     /**
+     * Deprecated. Use maintenance_windows instead.
      * New maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 7 [json_name = "maintenanceWindow", deprecated = true];</code>
@@ -109,6 +110,7 @@ class UpdateClusterRequest extends \Google\Protobuf\Internal\Message
      *     @type string $name
      *           New name for the cluster.
      *     @type \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow $maintenance_window
+     *           Deprecated. Use maintenance_windows instead.
      *           New maintenance window settings for the cluster.
      *     @type string[] $security_group_ids
      *           User security groups
@@ -309,6 +311,7 @@ class UpdateClusterRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * Deprecated. Use maintenance_windows instead.
      * New maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 7 [json_name = "maintenanceWindow", deprecated = true];</code>
@@ -338,6 +341,7 @@ class UpdateClusterRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * Deprecated. Use maintenance_windows instead.
      * New maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 7 [json_name = "maintenanceWindow", deprecated = true];</code>

@@ -98,6 +98,18 @@ class OptionalField
      * Generated from protobuf enum <code>INTELLIGENT_TIERING_ACCESS_TIER = 13;</code>
      */
     const INTELLIGENT_TIERING_ACCESS_TIER = 13;
+    /**
+     * The Object Lock event hold status.
+     *
+     * Generated from protobuf enum <code>OBJECT_LOCK_EVENT_HOLD_STATUS = 14;</code>
+     */
+    const OBJECT_LOCK_EVENT_HOLD_STATUS = 14;
+    /**
+     * The Object Lock event hold duration, reported with its unit in days or years.
+     *
+     * Generated from protobuf enum <code>OBJECT_LOCK_EVENT_HOLD_DURATION = 15;</code>
+     */
+    const OBJECT_LOCK_EVENT_HOLD_DURATION = 15;
 
     private static $valueToName = [
         self::OPTIONAL_FIELD_UNSPECIFIED => 'OPTIONAL_FIELD_UNSPECIFIED',
@@ -114,6 +126,8 @@ class OptionalField
         self::OBJECT_ACCESS_CONTROL_LIST => 'OBJECT_ACCESS_CONTROL_LIST',
         self::OBJECT_OWNER => 'OBJECT_OWNER',
         self::INTELLIGENT_TIERING_ACCESS_TIER => 'INTELLIGENT_TIERING_ACCESS_TIER',
+        self::OBJECT_LOCK_EVENT_HOLD_STATUS => 'OBJECT_LOCK_EVENT_HOLD_STATUS',
+        self::OBJECT_LOCK_EVENT_HOLD_DURATION => 'OBJECT_LOCK_EVENT_HOLD_DURATION',
     ];
 
     public static function name($value)

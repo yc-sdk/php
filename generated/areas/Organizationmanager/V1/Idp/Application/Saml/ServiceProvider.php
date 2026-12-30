@@ -34,6 +34,12 @@ class ServiceProvider extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>repeated .yandex.cloud.organizationmanager.v1.idp.application.saml.SingleLogoutServiceURL slo_urls = 3 [json_name = "sloUrls", (.yandex.cloud.size) = "0-100"];</code>
      */
     private $slo_urls;
+    /**
+     * SP-initiated sign-on URL.
+     *
+     * Generated from protobuf field <code>string sign_on_url = 4 [json_name = "signOnUrl", (.yandex.cloud.length) = "<=8000"];</code>
+     */
+    protected $sign_on_url = '';
 
     /**
      * Constructor.
@@ -47,6 +53,8 @@ class ServiceProvider extends \Google\Protobuf\Internal\Message
      *           Assertion Consumer Service URLs.
      *     @type \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SingleLogoutServiceURL[] $slo_urls
      *           Single Logout Service URLs.
+     *     @type string $sign_on_url
+     *           SP-initiated sign-on URL.
      * }
      */
     public function __construct($data = null)
@@ -129,6 +137,32 @@ class ServiceProvider extends \Google\Protobuf\Internal\Message
     {
         $arr = GPBUtil::checkRepeatedField($var, \Google\Protobuf\Internal\GPBType::MESSAGE, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SingleLogoutServiceURL::class);
         $this->slo_urls = $arr;
+
+        return $this;
+    }
+
+    /**
+     * SP-initiated sign-on URL.
+     *
+     * Generated from protobuf field <code>string sign_on_url = 4 [json_name = "signOnUrl", (.yandex.cloud.length) = "<=8000"];</code>
+     * @return string
+     */
+    public function getSignOnUrl()
+    {
+        return $this->sign_on_url;
+    }
+
+    /**
+     * SP-initiated sign-on URL.
+     *
+     * Generated from protobuf field <code>string sign_on_url = 4 [json_name = "signOnUrl", (.yandex.cloud.length) = "<=8000"];</code>
+     * @param string $var
+     * @return $this
+     */
+    public function setSignOnUrl(string $var)
+    {
+        GPBUtil::checkString($var, true);
+        $this->sign_on_url = $var;
 
         return $this;
     }

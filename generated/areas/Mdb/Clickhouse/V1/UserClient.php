@@ -148,6 +148,7 @@ class UserClient
      * @param int|null $authMethod User authentication method. Values: {@see \YcSdk\Mdb\Clickhouse\V1\AuthMethod}.
      * @param \YcSdk\Mdb\V1\UserConnectionManager|null $userConnectionManager Connection Manager connection and settings associated with the user.
      * @param int|null $deletionProtectionMode Deletion protection mode. Values: {@see \YcSdk\Mdb\Clickhouse\V1\DeletionProtectionMode}.
+     * @param array<string, \YcSdk\Mdb\Clickhouse\V1\SettingConstraint>|null $constraints Constraints keyed by the REST field name in UserSettings. Including constraints in update_mask replaces all rules. An empty map clears them.
      * @return \YcSdk\OperationHandle<\YcSdk\Mdb\Clickhouse\V1\UpdateUserMetadata, \YcSdk\Mdb\Clickhouse\V1\User>
      */
     public function update(
@@ -162,6 +163,7 @@ class UserClient
         ?int $authMethod = null,
         ?\YcSdk\Mdb\V1\UserConnectionManager $userConnectionManager = null,
         ?int $deletionProtectionMode = null,
+        ?array $constraints = null,
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\OperationHandle {
         $request = new \YcSdk\Mdb\Clickhouse\V1\UpdateUserRequest();
@@ -193,6 +195,9 @@ class UserClient
         }
         if ($deletionProtectionMode !== null) {
             $request->setDeletionProtectionMode($deletionProtectionMode);
+        }
+        if ($constraints !== null) {
+            $request->setConstraints($constraints);
         }
         return $this->stub->operation('Update', $request, \YcSdk\Mdb\Clickhouse\V1\UpdateUserMetadata::class, \YcSdk\Mdb\Clickhouse\V1\User::class, $options);
     }

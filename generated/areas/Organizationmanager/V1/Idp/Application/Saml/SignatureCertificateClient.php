@@ -24,6 +24,11 @@ class SignatureCertificateClient
         \YcSdk\Organizationmanager\V1\Idp\Application\Saml\UpdateSignatureCertificateRequest::class => ['yandex.cloud.organizationmanager.v1.idp.application.saml.UpdateSignatureCertificateRequest', [
             ['signature_certificate_id', 'getSignatureCertificateId', true, false],
         ]],
+        \YcSdk\Organizationmanager\V1\Idp\Application\Saml\UploadSignatureCertificateRequest::class => ['yandex.cloud.organizationmanager.v1.idp.application.saml.UploadSignatureCertificateRequest', [
+            ['application_id', 'getApplicationId', true, false],
+            ['type', 'getType', true, false],
+            ['content', 'getContent', true, false],
+        ]],
     ];
 
     private readonly \YcSdk\Internal\ServiceStub $stub;
@@ -55,12 +60,14 @@ class SignatureCertificateClient
      * @param int|null $pageSize The maximum number of results per page to return.
      * @param string|null $pageToken Page token for pagination.
      * @param string|null $filter A filter expression that filters resources listed in the response.
+     * @param int|null $type Type of certificates to list. Values: {@see \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificateType}.
      */
     public function list(
         string $applicationId,
         ?int $pageSize = null,
         ?string $pageToken = null,
         ?string $filter = null,
+        ?int $type = null,
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesResponse {
         $request = new \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesRequest();
@@ -74,6 +81,9 @@ class SignatureCertificateClient
         if ($filter !== null) {
             $request->setFilter($filter);
         }
+        if ($type !== null) {
+            $request->setType($type);
+        }
         return $this->stub->unary('List', $request, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesResponse::class, $options);
     }
 
@@ -83,12 +93,14 @@ class SignatureCertificateClient
      * @param string $applicationId ID of the SAML application to list certificates for.
      * @param int|null $pageSize The maximum number of results per page to return.
      * @param string|null $filter A filter expression that filters resources listed in the response.
+     * @param int|null $type Type of certificates to list. Values: {@see \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificateType}.
      * @return \Generator<int, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificate, mixed, void>
      */
     public function listAll(
         string $applicationId,
         ?int $pageSize = null,
         ?string $filter = null,
+        ?int $type = null,
         ?\YcSdk\CallOptions $options = null,
     ): \Generator {
         $request = new \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesRequest();
@@ -99,6 +111,9 @@ class SignatureCertificateClient
         if ($filter !== null) {
             $request->setFilter($filter);
         }
+        if ($type !== null) {
+            $request->setType($type);
+        }
         return $this->stub->paginate('List', $request, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesResponse::class, static fn (\YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesResponse $response) => $response->getSignatureCertificates(), $options);
     }
 
@@ -107,14 +122,19 @@ class SignatureCertificateClient
      *
      * @param string $applicationId ID of the SAML application to list certificates for.
      * @param string $name Resource name.
+     * @param int|null $type Type of certificates to list. Values: {@see \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificateType}.
      */
     public function resolveId(
         string $applicationId,
         string $name,
+        ?int $type = null,
         ?\YcSdk\CallOptions $options = null,
     ): string {
         $request = new \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesRequest();
         $request->setApplicationId($applicationId);
+        if ($type !== null) {
+            $request->setType($type);
+        }
         return $this->stub->resolveId('List', $request, $name, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesResponse::class, static fn (\YcSdk\Organizationmanager\V1\Idp\Application\Saml\ListSignatureCertificatesResponse $response) => $response->getSignatureCertificates(), $options);
     }
 
@@ -188,5 +208,27 @@ class SignatureCertificateClient
             $request->setSignatureCertificateId($signatureCertificateId);
         }
         return $this->stub->operation('Delete', $request, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\DeleteSignatureCertificateMetadata::class, null, $options);
+    }
+
+    /**
+     * Uploads a service provider certificate for encrypting SAML responses.
+     * For SIGN_RESPONSE, use [SignatureCertificateService.Create].
+     *
+     * @param string $applicationId ID of the SAML application to upload the certificate for.
+     * @param int $type Intended use of the certificate. Values: {@see \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificateType}.
+     * @param string $content Raw content of certificate file.
+     * @return \YcSdk\OperationHandle<\YcSdk\Organizationmanager\V1\Idp\Application\Saml\UploadSignatureCertificateMetadata, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificate>
+     */
+    public function upload(
+        string $applicationId,
+        int $type,
+        string $content,
+        ?\YcSdk\CallOptions $options = null,
+    ): \YcSdk\OperationHandle {
+        $request = new \YcSdk\Organizationmanager\V1\Idp\Application\Saml\UploadSignatureCertificateRequest();
+        $request->setApplicationId($applicationId);
+        $request->setType($type);
+        $request->setContent($content);
+        return $this->stub->operation('Upload', $request, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\UploadSignatureCertificateMetadata::class, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\SignatureCertificate::class, $options);
     }
 }

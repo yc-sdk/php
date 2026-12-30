@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace YcSdk\Tests\Internal;
 
 use Google\Protobuf\StringValue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use YcSdk\CredentialsProvider;
 use YcSdk\Exception\ApiException;
 use YcSdk\Exception\MissingRequiredFieldException;
 use YcSdk\Internal\ServiceStub;
+use YcSdk\Internal\Transport;
 use YcSdk\Sdk;
 use YcSdk\Tests\Support\FakeServer;
 use YcSdk\TlsOptions;
@@ -164,6 +166,33 @@ final class StreamingTest extends TestCase
         }
         $this->expectException(\YcSdk\Exception\UsageException::class);
         $bidi->writesDone();
+    }
+
+    /** @param \Closure(Transport): mixed $call */
+    #[DataProvider('streamingCalls')]
+    public function testUndecodableMessageIsApiException(\Closure $call): void
+    {
+        try {
+            $call($this->sdk()->transport());
+            self::fail('ApiException expected');
+        } catch (ApiException $e) {
+            self::assertSame('INTERNAL', $e->codeName());
+            self::assertSame('/test.S/Garbage', $e->method);
+            self::assertNotNull($e->getPrevious());
+        }
+    }
+
+    /** @return iterable<string, array{\Closure(Transport): mixed}> */
+    public static function streamingCalls(): iterable
+    {
+        yield 'server' => [static fn(Transport $t): array => iterator_to_array($t->serverStreaming('test.S', 'Garbage', self::str('q'), StringValue::class, null))];
+        yield 'client' => [static fn(Transport $t): StringValue => $t->clientStreaming('test.S', 'Garbage', [self::str('q')], StringValue::class, null)];
+        yield 'bidi' => [static function (Transport $t): ?StringValue {
+            $bidi = $t->bidi('test.S', 'Garbage', StringValue::class, StringValue::class, null);
+            $bidi->write(self::str('q'));
+
+            return $bidi->read();
+        }];
     }
 
     public function testStreamingNotRetried(): void

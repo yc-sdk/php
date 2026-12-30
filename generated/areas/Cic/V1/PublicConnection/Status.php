@@ -17,18 +17,26 @@ class Status
      */
     const STATUS_UNSPECIFIED = 0;
     /**
+     * The public connection is being created.
+     *
      * Generated from protobuf enum <code>CREATING = 1;</code>
      */
     const CREATING = 1;
     /**
+     * The public connection is being updated.
+     *
      * Generated from protobuf enum <code>UPDATING = 2;</code>
      */
     const UPDATING = 2;
     /**
+     * The public connection is being deleted.
+     *
      * Generated from protobuf enum <code>DELETING = 3;</code>
      */
     const DELETING = 3;
     /**
+     * The public connection is active.
+     *
      * Generated from protobuf enum <code>ACTIVE = 4;</code>
      */
     const ACTIVE = 4;

@@ -176,6 +176,7 @@ class ApplicationClient
      * @param string $name Name of the RADIUS application.
      * @param string|null $description Description of the RADIUS application.
      * @param array<string, string>|null $labels Resource labels as `` key:value `` pairs.
+     * @param string|null $displayName Convenient name of the application.
      * @return \YcSdk\OperationHandle<\YcSdk\Organizationmanager\V1\Idp\Application\Radius\CreateApplicationMetadata, \YcSdk\Organizationmanager\V1\Idp\Application\Radius\Application>
      */
     public function create(
@@ -183,6 +184,7 @@ class ApplicationClient
         string $name,
         ?string $description = null,
         ?array $labels = null,
+        ?string $displayName = null,
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\OperationHandle {
         $request = new \YcSdk\Organizationmanager\V1\Idp\Application\Radius\CreateApplicationRequest();
@@ -194,6 +196,9 @@ class ApplicationClient
         if ($labels !== null) {
             $request->setLabels($labels);
         }
+        if ($displayName !== null) {
+            $request->setDisplayName($displayName);
+        }
         return $this->stub->operation('Create', $request, \YcSdk\Organizationmanager\V1\Idp\Application\Radius\CreateApplicationMetadata::class, \YcSdk\Organizationmanager\V1\Idp\Application\Radius\Application::class, $options);
     }
 
@@ -201,10 +206,11 @@ class ApplicationClient
      * Updates the specified RADIUS application.
      *
      * @param string $applicationId ID of the RADIUS application to update.
-     * @param \Google\Protobuf\FieldMask|null $updateMask Field mask that specifies which fields of the application are going to be updated. The public API supports name, description and labels.
+     * @param \Google\Protobuf\FieldMask|null $updateMask Field mask that specifies which fields of the application are going to be updated. Supported fields are name, description, labels and display_name.
      * @param string|null $name New name for the RADIUS application.
      * @param string|null $description New description for the RADIUS application.
      * @param array<string, string>|null $labels New resource labels as `` key:value `` pairs.
+     * @param string|null $displayName Convenient name of the application.
      * @return \YcSdk\OperationHandle<\YcSdk\Organizationmanager\V1\Idp\Application\Radius\UpdateApplicationMetadata, \YcSdk\Organizationmanager\V1\Idp\Application\Radius\Application>
      */
     public function update(
@@ -213,6 +219,7 @@ class ApplicationClient
         ?string $name = null,
         ?string $description = null,
         ?array $labels = null,
+        ?string $displayName = null,
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\OperationHandle {
         $request = new \YcSdk\Organizationmanager\V1\Idp\Application\Radius\UpdateApplicationRequest();
@@ -228,6 +235,9 @@ class ApplicationClient
         }
         if ($labels !== null) {
             $request->setLabels($labels);
+        }
+        if ($displayName !== null) {
+            $request->setDisplayName($displayName);
         }
         return $this->stub->operation('Update', $request, \YcSdk\Organizationmanager\V1\Idp\Application\Radius\UpdateApplicationMetadata::class, \YcSdk\Organizationmanager\V1\Idp\Application\Radius\Application::class, $options);
     }

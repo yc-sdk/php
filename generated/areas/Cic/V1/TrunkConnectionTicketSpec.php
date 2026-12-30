@@ -56,6 +56,7 @@ class TrunkConnectionTicketSpec extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>bool deletion_protection = 7 [json_name = "deletionProtection"];</code>
      */
     protected $deletion_protection = false;
+    protected $joint;
 
     /**
      * Constructor.
@@ -77,6 +78,12 @@ class TrunkConnectionTicketSpec extends \Google\Protobuf\Internal\Message
      *           Resource labels as `key:value` pairs.
      *     @type bool $deletion_protection
      *           Deletion protection flag for the future TrunkConnection.
+     *     @type \YcSdk\Cic\V1\TrunkConnectionTicketSpec\SinglePortDirectJoint $single_port_direct_joint
+     *           Single-port joint config.
+     *     @type \YcSdk\Cic\V1\TrunkConnectionTicketSpec\LagDirectJoint $lag_direct_joint
+     *           LAG joint config.
+     *     @type \YcSdk\Cic\V1\TrunkConnectionTicketSpec\PartnerJoint $partner_joint
+     *           Partner-managed joint config.
      * }
      */
     public function __construct($data = null)
@@ -301,6 +308,104 @@ class TrunkConnectionTicketSpec extends \Google\Protobuf\Internal\Message
         $this->deletion_protection = $var;
 
         return $this;
+    }
+
+    /**
+     * Single-port joint config.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.cic.v1.TrunkConnectionTicketSpec.SinglePortDirectJoint single_port_direct_joint = 10 [json_name = "singlePortDirectJoint"];</code>
+     * @return \YcSdk\Cic\V1\TrunkConnectionTicketSpec\SinglePortDirectJoint|null
+     */
+    public function getSinglePortDirectJoint()
+    {
+        return $this->readOneof(10);
+    }
+
+    public function hasSinglePortDirectJoint()
+    {
+        return $this->hasOneof(10);
+    }
+
+    /**
+     * Single-port joint config.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.cic.v1.TrunkConnectionTicketSpec.SinglePortDirectJoint single_port_direct_joint = 10 [json_name = "singlePortDirectJoint"];</code>
+     * @param \YcSdk\Cic\V1\TrunkConnectionTicketSpec\SinglePortDirectJoint $var
+     * @return $this
+     */
+    public function setSinglePortDirectJoint(\YcSdk\Cic\V1\TrunkConnectionTicketSpec\SinglePortDirectJoint|null $var)
+    {
+        $this->writeOneof(10, $var);
+
+        return $this;
+    }
+
+    /**
+     * LAG joint config.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.cic.v1.TrunkConnectionTicketSpec.LagDirectJoint lag_direct_joint = 11 [json_name = "lagDirectJoint"];</code>
+     * @return \YcSdk\Cic\V1\TrunkConnectionTicketSpec\LagDirectJoint|null
+     */
+    public function getLagDirectJoint()
+    {
+        return $this->readOneof(11);
+    }
+
+    public function hasLagDirectJoint()
+    {
+        return $this->hasOneof(11);
+    }
+
+    /**
+     * LAG joint config.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.cic.v1.TrunkConnectionTicketSpec.LagDirectJoint lag_direct_joint = 11 [json_name = "lagDirectJoint"];</code>
+     * @param \YcSdk\Cic\V1\TrunkConnectionTicketSpec\LagDirectJoint $var
+     * @return $this
+     */
+    public function setLagDirectJoint(\YcSdk\Cic\V1\TrunkConnectionTicketSpec\LagDirectJoint|null $var)
+    {
+        $this->writeOneof(11, $var);
+
+        return $this;
+    }
+
+    /**
+     * Partner-managed joint config.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.cic.v1.TrunkConnectionTicketSpec.PartnerJoint partner_joint = 12 [json_name = "partnerJoint"];</code>
+     * @return \YcSdk\Cic\V1\TrunkConnectionTicketSpec\PartnerJoint|null
+     */
+    public function getPartnerJoint()
+    {
+        return $this->readOneof(12);
+    }
+
+    public function hasPartnerJoint()
+    {
+        return $this->hasOneof(12);
+    }
+
+    /**
+     * Partner-managed joint config.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.cic.v1.TrunkConnectionTicketSpec.PartnerJoint partner_joint = 12 [json_name = "partnerJoint"];</code>
+     * @param \YcSdk\Cic\V1\TrunkConnectionTicketSpec\PartnerJoint $var
+     * @return $this
+     */
+    public function setPartnerJoint(\YcSdk\Cic\V1\TrunkConnectionTicketSpec\PartnerJoint|null $var)
+    {
+        $this->writeOneof(12, $var);
+
+        return $this;
+    }
+
+    /**
+     * @return string
+     */
+    public function getJoint()
+    {
+        return $this->whichOneof("joint");
     }
 
 }

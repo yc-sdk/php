@@ -49,6 +49,11 @@ return [
         }
         $call->finish();
     },
+    '/test.S/Garbage' => static function (ServerCall $call): void {
+        $call->read();
+        $call->write("\x0a\x05ab"); // truncated field
+        $call->finish();
+    },
     '/test.S/Fail9' => static function (ServerCall $call): void {
         $call->read();
         $call->finish(9, 'pre');

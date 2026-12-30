@@ -28,6 +28,12 @@ class SecuritySettings extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>string signature_certificate_id = 2 [json_name = "signatureCertificateId"];</code>
      */
     protected $signature_certificate_id = '';
+    /**
+     * Settings for encrypting responses.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.organizationmanager.v1.idp.application.saml.ResponseEncryption response_encryption = 4 [json_name = "responseEncryption"];</code>
+     */
+    protected $response_encryption = null;
 
     /**
      * Constructor.
@@ -39,6 +45,8 @@ class SecuritySettings extends \Google\Protobuf\Internal\Message
      *           Signature mode for SAML messages.
      *     @type string $signature_certificate_id
      *           ID of the signature certificate to use.
+     *     @type \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ResponseEncryption $response_encryption
+     *           Settings for encrypting responses.
      * }
      */
     public function __construct($data = null)
@@ -95,6 +103,41 @@ class SecuritySettings extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkString($var, true);
         $this->signature_certificate_id = $var;
+
+        return $this;
+    }
+
+    /**
+     * Settings for encrypting responses.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.organizationmanager.v1.idp.application.saml.ResponseEncryption response_encryption = 4 [json_name = "responseEncryption"];</code>
+     * @return \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ResponseEncryption|null
+     */
+    public function getResponseEncryption()
+    {
+        return $this->response_encryption;
+    }
+
+    public function hasResponseEncryption()
+    {
+        return isset($this->response_encryption);
+    }
+
+    public function clearResponseEncryption()
+    {
+        unset($this->response_encryption);
+    }
+
+    /**
+     * Settings for encrypting responses.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.organizationmanager.v1.idp.application.saml.ResponseEncryption response_encryption = 4 [json_name = "responseEncryption"];</code>
+     * @param \YcSdk\Organizationmanager\V1\Idp\Application\Saml\ResponseEncryption $var
+     * @return $this
+     */
+    public function setResponseEncryption(\YcSdk\Organizationmanager\V1\Idp\Application\Saml\ResponseEncryption|null $var)
+    {
+        $this->response_encryption = $var;
 
         return $this;
     }

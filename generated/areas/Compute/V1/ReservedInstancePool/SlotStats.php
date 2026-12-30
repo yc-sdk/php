@@ -27,7 +27,9 @@ class SlotStats extends \Google\Protobuf\Internal\Message
      */
     protected $used = 0;
     /**
-     * Number of slots available for instances (but not currently used)
+     * Number of slots available for instances (but not currently used).
+     * When allow_oversubscription is false, slots reserved for non-running instances are counted as occupied and excluded from available slots.
+     * When allow_oversubscription is true, non-running instances do not affect the number of available slots.
      *
      * Generated from protobuf field <code>int64 available = 3 [json_name = "available"];</code>
      */
@@ -44,6 +46,13 @@ class SlotStats extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>int64 pending = 5 [json_name = "pending"];</code>
      */
     protected $pending = 0;
+    /**
+     * Number of slots reserved for non-running instances of the pool.
+     * Used only when allow_oversubscription is false; otherwise, this value is zero.
+     *
+     * Generated from protobuf field <code>int64 occupied = 6 [json_name = "occupied"];</code>
+     */
+    protected $occupied = 0;
 
     /**
      * Constructor.
@@ -56,11 +65,16 @@ class SlotStats extends \Google\Protobuf\Internal\Message
      *     @type int|string $used
      *           Number of slots used by running instances
      *     @type int|string $available
-     *           Number of slots available for instances (but not currently used)
+     *           Number of slots available for instances (but not currently used).
+     *           When allow_oversubscription is false, slots reserved for non-running instances are counted as occupied and excluded from available slots.
+     *           When allow_oversubscription is true, non-running instances do not affect the number of available slots.
      *     @type int|string $unavailable
      *           Number of slots unavailable for some reason (for example because of underlying host failure)
      *     @type int|string $pending
      *           Number of slots requested for async update, but still waiting for resources and not yet available for usage
+     *     @type int|string $occupied
+     *           Number of slots reserved for non-running instances of the pool.
+     *           Used only when allow_oversubscription is false; otherwise, this value is zero.
      * }
      */
     public function __construct($data = null)
@@ -122,7 +136,9 @@ class SlotStats extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Number of slots available for instances (but not currently used)
+     * Number of slots available for instances (but not currently used).
+     * When allow_oversubscription is false, slots reserved for non-running instances are counted as occupied and excluded from available slots.
+     * When allow_oversubscription is true, non-running instances do not affect the number of available slots.
      *
      * Generated from protobuf field <code>int64 available = 3 [json_name = "available"];</code>
      * @return int|string
@@ -133,7 +149,9 @@ class SlotStats extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Number of slots available for instances (but not currently used)
+     * Number of slots available for instances (but not currently used).
+     * When allow_oversubscription is false, slots reserved for non-running instances are counted as occupied and excluded from available slots.
+     * When allow_oversubscription is true, non-running instances do not affect the number of available slots.
      *
      * Generated from protobuf field <code>int64 available = 3 [json_name = "available"];</code>
      * @param int|string $var
@@ -195,6 +213,34 @@ class SlotStats extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkInt64($var);
         $this->pending = $var;
+
+        return $this;
+    }
+
+    /**
+     * Number of slots reserved for non-running instances of the pool.
+     * Used only when allow_oversubscription is false; otherwise, this value is zero.
+     *
+     * Generated from protobuf field <code>int64 occupied = 6 [json_name = "occupied"];</code>
+     * @return int|string
+     */
+    public function getOccupied()
+    {
+        return $this->occupied;
+    }
+
+    /**
+     * Number of slots reserved for non-running instances of the pool.
+     * Used only when allow_oversubscription is false; otherwise, this value is zero.
+     *
+     * Generated from protobuf field <code>int64 occupied = 6 [json_name = "occupied"];</code>
+     * @param int|string $var
+     * @return $this
+     */
+    public function setOccupied(int|string $var)
+    {
+        GPBUtil::checkInt64($var);
+        $this->occupied = $var;
 
         return $this;
     }

@@ -82,6 +82,13 @@ class UpdateUserRequest extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>.yandex.cloud.mdb.clickhouse.v1.DeletionProtectionMode deletion_protection_mode = 11 [json_name = "deletionProtectionMode"];</code>
      */
     protected $deletion_protection_mode = 0;
+    /**
+     * Constraints keyed by the REST field name in UserSettings.
+     * Including constraints in update_mask replaces all rules. An empty map clears them.
+     *
+     * Generated from protobuf field <code>map<string, .yandex.cloud.mdb.clickhouse.v1.SettingConstraint> constraints = 12 [json_name = "constraints"];</code>
+     */
+    private $constraints;
 
     /**
      * Constructor.
@@ -113,6 +120,9 @@ class UpdateUserRequest extends \Google\Protobuf\Internal\Message
      *           Connection Manager connection and settings associated with the user.
      *     @type int $deletion_protection_mode
      *           Deletion protection mode.
+     *     @type array|\Google\Protobuf\Internal\MapField $constraints
+     *           Constraints keyed by the REST field name in UserSettings.
+     *           Including constraints in update_mask replaces all rules. An empty map clears them.
      * }
      */
     public function __construct($data = null)
@@ -471,6 +481,34 @@ class UpdateUserRequest extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkEnum($var, \YcSdk\Mdb\Clickhouse\V1\DeletionProtectionMode::class);
         $this->deletion_protection_mode = $var;
+
+        return $this;
+    }
+
+    /**
+     * Constraints keyed by the REST field name in UserSettings.
+     * Including constraints in update_mask replaces all rules. An empty map clears them.
+     *
+     * Generated from protobuf field <code>map<string, .yandex.cloud.mdb.clickhouse.v1.SettingConstraint> constraints = 12 [json_name = "constraints"];</code>
+     * @return \Google\Protobuf\Internal\MapField
+     */
+    public function getConstraints()
+    {
+        return $this->constraints;
+    }
+
+    /**
+     * Constraints keyed by the REST field name in UserSettings.
+     * Including constraints in update_mask replaces all rules. An empty map clears them.
+     *
+     * Generated from protobuf field <code>map<string, .yandex.cloud.mdb.clickhouse.v1.SettingConstraint> constraints = 12 [json_name = "constraints"];</code>
+     * @param array|\Google\Protobuf\Internal\MapField $var
+     * @return $this
+     */
+    public function setConstraints(array|\Google\Protobuf\Internal\MapField $var)
+    {
+        $arr = GPBUtil::checkMapField($var, \Google\Protobuf\Internal\GPBType::STRING, \Google\Protobuf\Internal\GPBType::MESSAGE, \YcSdk\Mdb\Clickhouse\V1\SettingConstraint::class);
+        $this->constraints = $arr;
 
         return $this;
     }

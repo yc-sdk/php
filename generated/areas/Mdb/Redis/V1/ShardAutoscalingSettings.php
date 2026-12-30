@@ -24,16 +24,18 @@ class ShardAutoscalingSettings extends \Google\Protobuf\Internal\Message
     protected $enabled = false;
     /**
      * Minimum number of shards the cluster can scale down to.
+     * Zero means unspecified; the API requires a positive value when autoscaling is enabled.
      *
-     * Generated from protobuf field <code>int64 min_shards = 2 [json_name = "minShards", (.yandex.cloud.value) = ">=1"];</code>
+     * Generated from protobuf field <code>int64 min_shards = 2 [json_name = "minShards", (.yandex.cloud.value) = ">=0"];</code>
      */
     protected $min_shards = 0;
     /**
      * Maximum number of shards the cluster can scale up to.
      * Must be greater than or equal to [min_shards] and must not exceed
      * the maximum number of shards allowed for the cluster.
+     * Zero means unspecified; the API requires a positive value when autoscaling is enabled.
      *
-     * Generated from protobuf field <code>int64 max_shards = 3 [json_name = "maxShards", (.yandex.cloud.value) = ">=1"];</code>
+     * Generated from protobuf field <code>int64 max_shards = 3 [json_name = "maxShards", (.yandex.cloud.value) = ">=0"];</code>
      */
     protected $max_shards = 0;
     /**
@@ -67,10 +69,12 @@ class ShardAutoscalingSettings extends \Google\Protobuf\Internal\Message
      *           [ShardAutoscalingThreshold.up_threshold].
      *     @type int|string $min_shards
      *           Minimum number of shards the cluster can scale down to.
+     *           Zero means unspecified; the API requires a positive value when autoscaling is enabled.
      *     @type int|string $max_shards
      *           Maximum number of shards the cluster can scale up to.
      *           Must be greater than or equal to [min_shards] and must not exceed
      *           the maximum number of shards allowed for the cluster.
+     *           Zero means unspecified; the API requires a positive value when autoscaling is enabled.
      *     @type \YcSdk\Mdb\Redis\V1\ShardAutoscalingThreshold $cpu_threshold
      *           CPU utilization threshold.
      *     @type \YcSdk\Mdb\Redis\V1\ShardAutoscalingThreshold $memory_threshold
@@ -116,8 +120,9 @@ class ShardAutoscalingSettings extends \Google\Protobuf\Internal\Message
 
     /**
      * Minimum number of shards the cluster can scale down to.
+     * Zero means unspecified; the API requires a positive value when autoscaling is enabled.
      *
-     * Generated from protobuf field <code>int64 min_shards = 2 [json_name = "minShards", (.yandex.cloud.value) = ">=1"];</code>
+     * Generated from protobuf field <code>int64 min_shards = 2 [json_name = "minShards", (.yandex.cloud.value) = ">=0"];</code>
      * @return int|string
      */
     public function getMinShards()
@@ -127,8 +132,9 @@ class ShardAutoscalingSettings extends \Google\Protobuf\Internal\Message
 
     /**
      * Minimum number of shards the cluster can scale down to.
+     * Zero means unspecified; the API requires a positive value when autoscaling is enabled.
      *
-     * Generated from protobuf field <code>int64 min_shards = 2 [json_name = "minShards", (.yandex.cloud.value) = ">=1"];</code>
+     * Generated from protobuf field <code>int64 min_shards = 2 [json_name = "minShards", (.yandex.cloud.value) = ">=0"];</code>
      * @param int|string $var
      * @return $this
      */
@@ -144,8 +150,9 @@ class ShardAutoscalingSettings extends \Google\Protobuf\Internal\Message
      * Maximum number of shards the cluster can scale up to.
      * Must be greater than or equal to [min_shards] and must not exceed
      * the maximum number of shards allowed for the cluster.
+     * Zero means unspecified; the API requires a positive value when autoscaling is enabled.
      *
-     * Generated from protobuf field <code>int64 max_shards = 3 [json_name = "maxShards", (.yandex.cloud.value) = ">=1"];</code>
+     * Generated from protobuf field <code>int64 max_shards = 3 [json_name = "maxShards", (.yandex.cloud.value) = ">=0"];</code>
      * @return int|string
      */
     public function getMaxShards()
@@ -157,8 +164,9 @@ class ShardAutoscalingSettings extends \Google\Protobuf\Internal\Message
      * Maximum number of shards the cluster can scale up to.
      * Must be greater than or equal to [min_shards] and must not exceed
      * the maximum number of shards allowed for the cluster.
+     * Zero means unspecified; the API requires a positive value when autoscaling is enabled.
      *
-     * Generated from protobuf field <code>int64 max_shards = 3 [json_name = "maxShards", (.yandex.cloud.value) = ">=1"];</code>
+     * Generated from protobuf field <code>int64 max_shards = 3 [json_name = "maxShards", (.yandex.cloud.value) = ">=0"];</code>
      * @param int|string $var
      * @return $this
      */

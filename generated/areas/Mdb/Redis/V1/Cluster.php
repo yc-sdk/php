@@ -99,6 +99,7 @@ class Cluster extends \Google\Protobuf\Internal\Message
      */
     protected $sharded = false;
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.redis.v1.MaintenanceWindow maintenance_window = 14 [json_name = "maintenanceWindow", deprecated = true];</code>
@@ -202,6 +203,7 @@ class Cluster extends \Google\Protobuf\Internal\Message
      *     @type bool $sharded
      *           Valkey cluster mode on/off.
      *     @type \YcSdk\Mdb\Redis\V1\MaintenanceWindow $maintenance_window
+     *           Deprecated. Use maintenance_windows instead.
      *           Maintenance window for the cluster.
      *     @type \YcSdk\Mdb\Redis\V1\MaintenanceOperation $planned_operation
      *           Planned maintenance operation to be started for the cluster within the nearest [maintenance_window].
@@ -593,6 +595,7 @@ class Cluster extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.redis.v1.MaintenanceWindow maintenance_window = 14 [json_name = "maintenanceWindow", deprecated = true];</code>
@@ -622,6 +625,7 @@ class Cluster extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.redis.v1.MaintenanceWindow maintenance_window = 14 [json_name = "maintenanceWindow", deprecated = true];</code>

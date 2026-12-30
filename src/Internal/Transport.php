@@ -58,10 +58,8 @@ final class Transport
         if ($r->status->code !== 0) {
             throw ApiException::fromStatus($r->status->code, $r->status->details, $r->metadata, $r->status->metadata, $requestId, $path, $address);
         }
-        $result = new $response();
-        $result->mergeFromString((string) $r->message);
 
-        return $result;
+        return self::decode($response, (string) $r->message, $r->metadata, $r->status->metadata, $requestId, $path, $address);
     }
 
     /**
@@ -115,9 +113,7 @@ final class Transport
                 if (!\is_string($m->message)) {
                     break;
                 }
-                $item = new $response();
-                $item->mergeFromString($m->message);
-                yield $item;
+                yield self::decode($response, $m->message, $im->metadata ?? [], [], $requestId, $path, $address);
             }
             /** @var object{status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */
             $r = $call->startBatch([\Grpc\OP_RECV_STATUS_ON_CLIENT => true]);
@@ -164,10 +160,8 @@ final class Transport
         if ($r->status->code !== 0) {
             throw ApiException::fromStatus($r->status->code, $r->status->details, $r->metadata, $r->status->metadata, $requestId, $path, $address);
         }
-        $result = new $response();
-        $result->mergeFromString((string) $r->message);
 
-        return $result;
+        return self::decode($response, (string) $r->message, $r->metadata, $r->status->metadata, $requestId, $path, $address);
     }
 
     /**
@@ -191,10 +185,29 @@ final class Transport
         return new BidiStream(
             $call,
             $response,
-            static fn(int $code, string $details, array $initial, array $trailers): ApiException => ApiException::fromStatus($code, $details, $initial, $trailers, $requestId, $path, $address),
+            static fn(int $code, string $details, array $initial, array $trailers, ?\Throwable $previous = null): ApiException => ApiException::fromStatus($code, $details, $initial, $trailers, $requestId, $path, $address, $previous),
             $request,
             $end,
         );
+    }
+
+    /**
+     * @template T of Message
+     * @param class-string<T> $class
+     * @param array<string, list<string>> $initial
+     * @param array<string, list<string>> $trailers
+     * @return T
+     */
+    private static function decode(string $class, string $bytes, array $initial, array $trailers, string $requestId, string $path, string $address): Message
+    {
+        try {
+            $m = new $class();
+            $m->mergeFromString($bytes);
+
+            return $m;
+        } catch (\Exception $e) {
+            throw ApiException::fromStatus(13, "cannot decode $class: " . $e->getMessage(), $initial, $trailers, $requestId, $path, $address, $e);
+        }
     }
 
     /** @return array{array<string, list<string>>, string, string, string, \Grpc\Call, \Closure(int): void} metadata, request id, address, path, call, span end.

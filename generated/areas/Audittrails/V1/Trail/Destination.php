@@ -31,6 +31,8 @@ class Destination extends \Google\Protobuf\Internal\Message
      *           Configuration for event delivery to YDS
      *     @type \YcSdk\Audittrails\V1\Trail\EventRouter $eventrouter
      *           Configuration for event delivery to EventRouter
+     *     @type \YcSdk\Audittrails\V1\Trail\ServerlessTrigger $serverless_trigger
+     *           Configuration for event delivery to ServerlessTrigger
      *     @type \YcSdk\Audittrails\V1\Trail\Monium $monium
      *           Configuration for event delivery to Monium
      * }
@@ -159,6 +161,36 @@ class Destination extends \Google\Protobuf\Internal\Message
     public function setEventrouter(\YcSdk\Audittrails\V1\Trail\EventRouter|null $var)
     {
         $this->writeOneof(6, $var);
+
+        return $this;
+    }
+
+    /**
+     * Configuration for event delivery to ServerlessTrigger
+     *
+     * Generated from protobuf field <code>.yandex.cloud.audittrails.v1.Trail.ServerlessTrigger serverless_trigger = 7 [json_name = "serverlessTrigger"];</code>
+     * @return \YcSdk\Audittrails\V1\Trail\ServerlessTrigger|null
+     */
+    public function getServerlessTrigger()
+    {
+        return $this->readOneof(7);
+    }
+
+    public function hasServerlessTrigger()
+    {
+        return $this->hasOneof(7);
+    }
+
+    /**
+     * Configuration for event delivery to ServerlessTrigger
+     *
+     * Generated from protobuf field <code>.yandex.cloud.audittrails.v1.Trail.ServerlessTrigger serverless_trigger = 7 [json_name = "serverlessTrigger"];</code>
+     * @param \YcSdk\Audittrails\V1\Trail\ServerlessTrigger $var
+     * @return $this
+     */
+    public function setServerlessTrigger(\YcSdk\Audittrails\V1\Trail\ServerlessTrigger|null $var)
+    {
+        $this->writeOneof(7, $var);
 
         return $this;
     }

@@ -18,7 +18,7 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
      * ID of the backup to create a cluster from.
      * To get the backup ID, use a [ClusterService.ListBackups] request.
      *
-     * Generated from protobuf field <code>string backup_id = 1 [json_name = "backupId", (.yandex.cloud.required) = true];</code>
+     * Generated from protobuf field <code>string backup_id = 1 [json_name = "backupId", (.yandex.cloud.required) = false];</code>
      */
     protected $backup_id = '';
     /**
@@ -91,6 +91,7 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
      */
     protected $deletion_protection = false;
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 13 [json_name = "maintenanceWindow", deprecated = true];</code>
@@ -151,6 +152,7 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
      *     @type bool $deletion_protection
      *           Deletion Protection inhibits deletion of the cluster
      *     @type \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow $maintenance_window
+     *           Deprecated. Use maintenance_windows instead.
      *           Maintenance window settings for the cluster.
      *     @type \Google\Protobuf\StringValue $disk_encryption_key_id
      *           ID of the key to encrypt cluster disks.
@@ -170,7 +172,7 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
      * ID of the backup to create a cluster from.
      * To get the backup ID, use a [ClusterService.ListBackups] request.
      *
-     * Generated from protobuf field <code>string backup_id = 1 [json_name = "backupId", (.yandex.cloud.required) = true];</code>
+     * Generated from protobuf field <code>string backup_id = 1 [json_name = "backupId", (.yandex.cloud.required) = false];</code>
      * @return string
      */
     public function getBackupId()
@@ -182,7 +184,7 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
      * ID of the backup to create a cluster from.
      * To get the backup ID, use a [ClusterService.ListBackups] request.
      *
-     * Generated from protobuf field <code>string backup_id = 1 [json_name = "backupId", (.yandex.cloud.required) = true];</code>
+     * Generated from protobuf field <code>string backup_id = 1 [json_name = "backupId", (.yandex.cloud.required) = false];</code>
      * @param string $var
      * @return $this
      */
@@ -504,6 +506,7 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 13 [json_name = "maintenanceWindow", deprecated = true];</code>
@@ -533,6 +536,7 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 13 [json_name = "maintenanceWindow", deprecated = true];</code>

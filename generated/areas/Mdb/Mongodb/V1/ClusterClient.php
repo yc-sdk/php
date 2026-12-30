@@ -112,6 +112,9 @@ class ClusterClient
             ['cluster_id', 'getClusterId', true, false],
             ['destination_folder_id', 'getDestinationFolderId', true, false],
         ]],
+        \YcSdk\Mdb\Mongodb\V1\PromoteHostsRequest::class => ['yandex.cloud.mdb.mongodb.v1.PromoteHostsRequest', [
+            ['cluster_id', 'getClusterId', true, false],
+        ]],
         \YcSdk\Mdb\Mongodb\V1\RescheduleMaintenanceRequest::class => ['yandex.cloud.mdb.mongodb.v1.RescheduleMaintenanceRequest', [
             ['cluster_id', 'getClusterId', true, false],
             ['reschedule_type', 'getRescheduleType', true, false],
@@ -123,7 +126,6 @@ class ClusterClient
             ['cluster_id', 'getClusterId', true, false],
         ]],
         \YcSdk\Mdb\Mongodb\V1\RestoreClusterRequest::class => ['yandex.cloud.mdb.mongodb.v1.RestoreClusterRequest', [
-            ['backup_id', 'getBackupId', true, false],
             ['name', 'getName', true, false],
             ['environment', 'getEnvironment', true, false],
             ['config_spec', 'getConfigSpec', true, false],
@@ -282,7 +284,7 @@ class ClusterClient
      * @param string|null $networkId ID of the network to create the cluster in.
      * @param list<string>|null $securityGroupIds User security groups
      * @param bool|null $deletionProtection Deletion Protection inhibits deletion of the cluster
-     * @param \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow|null $maintenanceWindow Deprecated. Maintenance window settings for the cluster.
+     * @param \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow|null $maintenanceWindow Deprecated. Deprecated. Use maintenance_windows instead. Maintenance window settings for the cluster.
      * @param string|null $diskEncryptionKeyId ID of the key to encrypt cluster disks.
      * @param list<\YcSdk\Mdb\V1\BackupRetentionPolicySpec>|null $retentionPolicies Backup long-term retention policies setting.
      * @param \YcSdk\Mdb\V1\MaintenanceWindows|null $maintenanceWindows Maintenance windows.
@@ -360,7 +362,7 @@ class ClusterClient
      * @param array<string, string>|null $labels Custom labels for the StoreDoc cluster as `` key:value `` pairs. Maximum 64 per resource. For example, "project": "mvp" or "source": "dictionary". The new set of labels will completely replace the old ones. To add a label, request the current set with the [ClusterService.Get] method, then send an [ClusterService.Update] request with the new label added to the set.
      * @param \YcSdk\Mdb\Mongodb\V1\ConfigSpec|null $configSpec New configuration and resources for hosts in the cluster.
      * @param string|null $name New name for the cluster.
-     * @param \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow|null $maintenanceWindow Deprecated. New maintenance window settings for the cluster.
+     * @param \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow|null $maintenanceWindow Deprecated. Deprecated. Use maintenance_windows instead. New maintenance window settings for the cluster.
      * @param list<string>|null $securityGroupIds User security groups
      * @param bool|null $deletionProtection Deletion Protection inhibits deletion of the cluster
      * @param string|null $networkId ID of the network to move the cluster to.
@@ -497,10 +499,10 @@ class ClusterClient
     /**
      * Creates a new StoreDoc cluster using the specified backup.
      *
-     * @param string $backupId ID of the backup to create a cluster from. To get the backup ID, use a [ClusterService.ListBackups] request.
      * @param string $name Name of the new StoreDoc cluster. The name must be unique within the folder. The name can't be changed after the StoreDoc cluster is created.
      * @param int $environment Deployment environment of the new StoreDoc cluster. Values: {@see \YcSdk\Mdb\Mongodb\V1\Cluster\Environment}.
      * @param \YcSdk\Mdb\Mongodb\V1\ConfigSpec $configSpec Configuration for the StoreDoc cluster to be created.
+     * @param string|null $backupId ID of the backup to create a cluster from. To get the backup ID, use a [ClusterService.ListBackups] request.
      * @param string|null $description Description of the new StoreDoc cluster.
      * @param array<string, string>|null $labels Custom labels for the StoreDoc cluster as `` key:value `` pairs. Maximum 64 per resource. For example, "project": "mvp" or "source": "dictionary".
      * @param list<\YcSdk\Mdb\Mongodb\V1\HostSpec>|null $hostSpecs Configurations for StoreDoc hosts that should be created for the cluster that is being created from the backup.
@@ -509,17 +511,17 @@ class ClusterClient
      * @param \YcSdk\Mdb\Mongodb\V1\RestoreClusterRequest\RecoveryTargetSpec|null $recoveryTargetSpec Specification of the moment to which the StoreDoc cluster should be restored.
      * @param list<string>|null $securityGroupIds User security groups
      * @param bool|null $deletionProtection Deletion Protection inhibits deletion of the cluster
-     * @param \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow|null $maintenanceWindow Deprecated. Maintenance window settings for the cluster.
+     * @param \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow|null $maintenanceWindow Deprecated. Deprecated. Use maintenance_windows instead. Maintenance window settings for the cluster.
      * @param string|null $diskEncryptionKeyId ID of the key to encrypt cluster disks.
      * @param \YcSdk\Mdb\Mongodb\V1\RestoreClusterRequest\PartialRestoreSpec|null $partialRestoreSpec Specification of the list of cluster namespaces, which should be restored.
      * @param \YcSdk\Mdb\V1\MaintenanceWindows|null $maintenanceWindows Maintenance windows.
      * @return \YcSdk\OperationHandle<\YcSdk\Mdb\Mongodb\V1\RestoreClusterMetadata, \YcSdk\Mdb\Mongodb\V1\Cluster>
      */
     public function restore(
-        string $backupId,
         string $name,
         int $environment,
         \YcSdk\Mdb\Mongodb\V1\ConfigSpec $configSpec,
+        ?string $backupId = null,
         ?string $description = null,
         ?array $labels = null,
         ?array $hostSpecs = null,
@@ -535,10 +537,12 @@ class ClusterClient
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\OperationHandle {
         $request = new \YcSdk\Mdb\Mongodb\V1\RestoreClusterRequest();
-        $request->setBackupId($backupId);
         $request->setName($name);
         $request->setEnvironment($environment);
         $request->setConfigSpec($configSpec);
+        if ($backupId !== null) {
+            $request->setBackupId($backupId);
+        }
         if ($description !== null) {
             $request->setDescription($description);
         }
@@ -1162,6 +1166,27 @@ class ClusterClient
             $request->setZoneId($zoneId);
         }
         return $this->stub->operation('StepdownHosts', $request, \YcSdk\Mdb\Mongodb\V1\StepdownHostsMetadata::class, null, $options);
+    }
+
+    /**
+     * Switches primary to the specified hosts.
+     * (-- api-linter: yc::1702::method-verb-prefix=disabled --)
+     *
+     * @param string $clusterId ID of the StoreDoc cluster.
+     * @param list<string>|null $hostNames Target hosts for primary promotion. Currently exactly one host is supported.
+     * @return \YcSdk\OperationHandle<\YcSdk\Mdb\Mongodb\V1\PromoteHostsMetadata, null>
+     */
+    public function promoteHosts(
+        string $clusterId,
+        ?array $hostNames = null,
+        ?\YcSdk\CallOptions $options = null,
+    ): \YcSdk\OperationHandle {
+        $request = new \YcSdk\Mdb\Mongodb\V1\PromoteHostsRequest();
+        $request->setClusterId($clusterId);
+        if ($hostNames !== null) {
+            $request->setHostNames($hostNames);
+        }
+        return $this->stub->operation('PromoteHosts', $request, \YcSdk\Mdb\Mongodb\V1\PromoteHostsMetadata::class, null, $options);
     }
 
     /**

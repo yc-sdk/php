@@ -34,6 +34,12 @@ class GroupClaimsSettings extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>.yandex.cloud.organizationmanager.v1.idp.application.saml.GroupAttributeValue group_attribute_value = 3 [json_name = "groupAttributeValue"];</code>
      */
     protected $group_attribute_value = 0;
+    /**
+     * Mapping of groups to SAML attribute values.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.organizationmanager.v1.idp.application.saml.GroupMappingEntry mapping = 4 [json_name = "mapping", (.yandex.cloud.size) = "<=1000"];</code>
+     */
+    private $mapping;
 
     /**
      * Constructor.
@@ -47,6 +53,8 @@ class GroupClaimsSettings extends \Google\Protobuf\Internal\Message
      *           Name of the SAML attribute that contains group information.
      *     @type int $group_attribute_value
      *           Source of the group value provided to the application.
+     *     @type \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupMappingEntry[] $mapping
+     *           Mapping of groups to SAML attribute values.
      * }
      */
     public function __construct($data = null)
@@ -129,6 +137,32 @@ class GroupClaimsSettings extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkEnum($var, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupAttributeValue::class);
         $this->group_attribute_value = $var;
+
+        return $this;
+    }
+
+    /**
+     * Mapping of groups to SAML attribute values.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.organizationmanager.v1.idp.application.saml.GroupMappingEntry mapping = 4 [json_name = "mapping", (.yandex.cloud.size) = "<=1000"];</code>
+     * @return RepeatedField<\YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupMappingEntry>
+     */
+    public function getMapping()
+    {
+        return $this->mapping;
+    }
+
+    /**
+     * Mapping of groups to SAML attribute values.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.organizationmanager.v1.idp.application.saml.GroupMappingEntry mapping = 4 [json_name = "mapping", (.yandex.cloud.size) = "<=1000"];</code>
+     * @param \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupMappingEntry[] $var
+     * @return $this
+     */
+    public function setMapping(array|RepeatedField $var)
+    {
+        $arr = GPBUtil::checkRepeatedField($var, \Google\Protobuf\Internal\GPBType::MESSAGE, \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupMappingEntry::class);
+        $this->mapping = $arr;
 
         return $this;
     }

@@ -23,7 +23,7 @@ final class BidiStream
     /**
      * @internal
      * @param class-string<TResponse> $response
-     * @param \Closure(int, string, array<string, list<string>>, array<string, list<string>>): ApiException $error
+     * @param \Closure(int, string, array<string, list<string>>, array<string, list<string>>, ?\Throwable=): ApiException $error
      * @param class-string<TRequest> $request
      * @param (\Closure(int): void)|null $end ends the tracing span with the final status
      */
@@ -69,10 +69,14 @@ final class BidiStream
         /** @var object{message: ?string} $m */
         $m = $this->call->startBatch([\Grpc\OP_RECV_MESSAGE => true]);
         if (\is_string($m->message)) {
-            $result = new $this->response();
-            $result->mergeFromString($m->message);
+            try {
+                $result = new $this->response();
+                $result->mergeFromString($m->message);
 
-            return $result;
+                return $result;
+            } catch (\Exception $e) {
+                throw ($this->error)(13, "cannot decode {$this->response}: " . $e->getMessage(), $this->initial, [], $e);
+            }
         }
         $this->done = true;
         /** @var object{status: object{code: int, details: string, metadata: array<string, list<string>>}} $r */

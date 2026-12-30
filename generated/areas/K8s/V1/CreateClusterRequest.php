@@ -133,6 +133,14 @@ class CreateClusterRequest extends \Google\Protobuf\Internal\Message
      *     @type \YcSdk\K8s\V1\KMSProvider $kms_provider
      *           KMS provider configuration.
      *     @type \YcSdk\K8s\V1\Cilium $cilium
+     *     @type \YcSdk\K8s\V1\NativeNetworking $native_networking
+     *           Managed networking in the cluster including VPC native routing (default on create when network_implementation is unset and network_policy.provider is not CALICO).
+     *     @type \YcSdk\K8s\V1\Calico $calico
+     *           Managed Calico CNI.
+     *     @type \YcSdk\K8s\V1\ManageNetworkRoutes $manage_network_routes
+     *           Bring-your-own CNI - service manages VPC routes to direct traffic to pod IPs to the nodes the pods are deployed on.
+     *     @type \YcSdk\K8s\V1\UnmanagedNetworking $unmanaged_networking
+     *           Bring-your-own CNI - service does not manage VPC routes.
      *     @type \YcSdk\K8s\V1\WorkloadIdentityFederationSpec $workload_identity_federation
      * }
      */
@@ -549,6 +557,126 @@ class CreateClusterRequest extends \Google\Protobuf\Internal\Message
     public function setCilium(\YcSdk\K8s\V1\Cilium|null $var)
     {
         $this->writeOneof(14, $var);
+
+        return $this;
+    }
+
+    /**
+     * Managed networking in the cluster including VPC native routing (default on create when network_implementation is unset and network_policy.provider is not CALICO).
+     *
+     * Generated from protobuf field <code>.yandex.cloud.k8s.v1.NativeNetworking native_networking = 17 [json_name = "nativeNetworking"];</code>
+     * @return \YcSdk\K8s\V1\NativeNetworking|null
+     */
+    public function getNativeNetworking()
+    {
+        return $this->readOneof(17);
+    }
+
+    public function hasNativeNetworking()
+    {
+        return $this->hasOneof(17);
+    }
+
+    /**
+     * Managed networking in the cluster including VPC native routing (default on create when network_implementation is unset and network_policy.provider is not CALICO).
+     *
+     * Generated from protobuf field <code>.yandex.cloud.k8s.v1.NativeNetworking native_networking = 17 [json_name = "nativeNetworking"];</code>
+     * @param \YcSdk\K8s\V1\NativeNetworking $var
+     * @return $this
+     */
+    public function setNativeNetworking(\YcSdk\K8s\V1\NativeNetworking|null $var)
+    {
+        $this->writeOneof(17, $var);
+
+        return $this;
+    }
+
+    /**
+     * Managed Calico CNI.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.k8s.v1.Calico calico = 18 [json_name = "calico"];</code>
+     * @return \YcSdk\K8s\V1\Calico|null
+     */
+    public function getCalico()
+    {
+        return $this->readOneof(18);
+    }
+
+    public function hasCalico()
+    {
+        return $this->hasOneof(18);
+    }
+
+    /**
+     * Managed Calico CNI.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.k8s.v1.Calico calico = 18 [json_name = "calico"];</code>
+     * @param \YcSdk\K8s\V1\Calico $var
+     * @return $this
+     */
+    public function setCalico(\YcSdk\K8s\V1\Calico|null $var)
+    {
+        $this->writeOneof(18, $var);
+
+        return $this;
+    }
+
+    /**
+     * Bring-your-own CNI - service manages VPC routes to direct traffic to pod IPs to the nodes the pods are deployed on.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.k8s.v1.ManageNetworkRoutes manage_network_routes = 19 [json_name = "manageNetworkRoutes"];</code>
+     * @return \YcSdk\K8s\V1\ManageNetworkRoutes|null
+     */
+    public function getManageNetworkRoutes()
+    {
+        return $this->readOneof(19);
+    }
+
+    public function hasManageNetworkRoutes()
+    {
+        return $this->hasOneof(19);
+    }
+
+    /**
+     * Bring-your-own CNI - service manages VPC routes to direct traffic to pod IPs to the nodes the pods are deployed on.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.k8s.v1.ManageNetworkRoutes manage_network_routes = 19 [json_name = "manageNetworkRoutes"];</code>
+     * @param \YcSdk\K8s\V1\ManageNetworkRoutes $var
+     * @return $this
+     */
+    public function setManageNetworkRoutes(\YcSdk\K8s\V1\ManageNetworkRoutes|null $var)
+    {
+        $this->writeOneof(19, $var);
+
+        return $this;
+    }
+
+    /**
+     * Bring-your-own CNI - service does not manage VPC routes.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.k8s.v1.UnmanagedNetworking unmanaged_networking = 20 [json_name = "unmanagedNetworking"];</code>
+     * @return \YcSdk\K8s\V1\UnmanagedNetworking|null
+     */
+    public function getUnmanagedNetworking()
+    {
+        return $this->readOneof(20);
+    }
+
+    public function hasUnmanagedNetworking()
+    {
+        return $this->hasOneof(20);
+    }
+
+    /**
+     * Bring-your-own CNI - service does not manage VPC routes.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.k8s.v1.UnmanagedNetworking unmanaged_networking = 20 [json_name = "unmanagedNetworking"];</code>
+     * @param \YcSdk\K8s\V1\UnmanagedNetworking $var
+     * @return $this
+     */
+    public function setUnmanagedNetworking(\YcSdk\K8s\V1\UnmanagedNetworking|null $var)
+    {
+        $this->writeOneof(20, $var);
 
         return $this;
     }

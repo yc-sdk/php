@@ -28,6 +28,12 @@ class NetworkInterface extends \Google\Protobuf\Internal\Message
      */
     protected $mac_address = '';
     /**
+     * MAC addresses of the physical ports in the link aggregation group (LAG).
+     *
+     * Generated from protobuf field <code>repeated string lag_mac_addresses = 3 [json_name = "lagMacAddresses", (.google.api.field_behavior) = OUTPUT_ONLY];</code>
+     */
+    private $lag_mac_addresses;
+    /**
      * ID of the configuration network interface that determines the network interface configuration.
      * The configuration network interface defines available modes (public/private) and other properties
      * for the network interface. This field is optional. If not specified, the configuration will be
@@ -52,6 +58,8 @@ class NetworkInterface extends \Google\Protobuf\Internal\Message
      *           Should not be specified when creating a server.
      *     @type string $mac_address
      *           MAC address that is assigned to the network interface.
+     *     @type string[] $lag_mac_addresses
+     *           MAC addresses of the physical ports in the link aggregation group (LAG).
      *     @type \YcSdk\Baremetal\V2\PrivateNetworkInterface $private_interface
      *           Private interface.
      *     @type \YcSdk\Baremetal\V2\PublicNetworkInterface $public_interface
@@ -122,6 +130,32 @@ class NetworkInterface extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkString($var, true);
         $this->mac_address = $var;
+
+        return $this;
+    }
+
+    /**
+     * MAC addresses of the physical ports in the link aggregation group (LAG).
+     *
+     * Generated from protobuf field <code>repeated string lag_mac_addresses = 3 [json_name = "lagMacAddresses", (.google.api.field_behavior) = OUTPUT_ONLY];</code>
+     * @return RepeatedField<string>
+     */
+    public function getLagMacAddresses()
+    {
+        return $this->lag_mac_addresses;
+    }
+
+    /**
+     * MAC addresses of the physical ports in the link aggregation group (LAG).
+     *
+     * Generated from protobuf field <code>repeated string lag_mac_addresses = 3 [json_name = "lagMacAddresses", (.google.api.field_behavior) = OUTPUT_ONLY];</code>
+     * @param string[] $var
+     * @return $this
+     */
+    public function setLagMacAddresses(array|RepeatedField $var)
+    {
+        $arr = GPBUtil::checkRepeatedField($var, \Google\Protobuf\Internal\GPBType::STRING);
+        $this->lag_mac_addresses = $arr;
 
         return $this;
     }

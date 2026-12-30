@@ -70,6 +70,19 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>.yandex.cloud.organizationmanager.v1.idp.application.saml.GroupClaimsSettings group_claims_settings = 9 [json_name = "groupClaimsSettings"];</code>
      */
     protected $group_claims_settings = null;
+    /**
+     * Whether the application is visible to assigned users in the My Applications portal.
+     * Default value: false.
+     *
+     * Generated from protobuf field <code>bool visible_in_my_apps = 10 [json_name = "visibleInMyApps"];</code>
+     */
+    protected $visible_in_my_apps = false;
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 11 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     */
+    protected $display_name = '';
 
     /**
      * Constructor.
@@ -95,6 +108,11 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
      *           New attribute mapping configuration for the SAML application.
      *     @type \YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupClaimsSettings $group_claims_settings
      *           New group claims settings for the SAML application.
+     *     @type bool $visible_in_my_apps
+     *           Whether the application is visible to assigned users in the My Applications portal.
+     *           Default value: false.
+     *     @type string $display_name
+     *           Convenient name of the application.
      * }
      */
     public function __construct($data = null)
@@ -378,6 +396,59 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
     public function setGroupClaimsSettings(\YcSdk\Organizationmanager\V1\Idp\Application\Saml\GroupClaimsSettings|null $var)
     {
         $this->group_claims_settings = $var;
+
+        return $this;
+    }
+
+    /**
+     * Whether the application is visible to assigned users in the My Applications portal.
+     * Default value: false.
+     *
+     * Generated from protobuf field <code>bool visible_in_my_apps = 10 [json_name = "visibleInMyApps"];</code>
+     * @return bool
+     */
+    public function getVisibleInMyApps()
+    {
+        return $this->visible_in_my_apps;
+    }
+
+    /**
+     * Whether the application is visible to assigned users in the My Applications portal.
+     * Default value: false.
+     *
+     * Generated from protobuf field <code>bool visible_in_my_apps = 10 [json_name = "visibleInMyApps"];</code>
+     * @param bool $var
+     * @return $this
+     */
+    public function setVisibleInMyApps(bool $var)
+    {
+        $this->visible_in_my_apps = $var;
+
+        return $this;
+    }
+
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 11 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     * @return string
+     */
+    public function getDisplayName()
+    {
+        return $this->display_name;
+    }
+
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 11 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     * @param string $var
+     * @return $this
+     */
+    public function setDisplayName(string $var)
+    {
+        GPBUtil::checkString($var, true);
+        $this->display_name = $var;
 
         return $this;
     }

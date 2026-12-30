@@ -1,0 +1,210 @@
+name: Release
+
+on:
+  schedule:
+    - cron: "0 6 * * 3"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Run everything except promote, release and accept
+        type: boolean
+        default: false
+      minor:
+        description: Release a minor version even if no break is detected
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    outputs:
+      release: ${{ steps.prepare.outputs.release }}
+      version: ${{ steps.prepare.outputs.version }}
+      sha: ${{ steps.push.outputs.sha }}
+      notes: ${{ steps.push.outputs.notes }}
+      attention: ${{ steps.prepare.outputs.attention }}
+      attention_list: ${{ steps.attention.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The head now, not github.sha: a run that waited behind another release must see its result.
+          ref: ${{ github.ref }}
+          fetch-depth: 0 # release tags, and the cloudapi history for the ancestor check
+          submodules: true
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.3" # First entry = minimum PHP (composer.json require.php and config.platform.php).
+          extensions: grpc
+          coverage: none
+          tools: composer:v2
+      # No protoc cache on purpose: this job can write to main, so protoc is downloaded and checked on every run.
+      # setup-php wrote the job token (contents: write) to Composer's global auth.json. No plugin or script
+      # runs until the next step has removed it.
+      - run: composer install --no-interaction --no-progress --no-plugins --no-scripts
+      - name: Remove the token from Composer
+        # --no-plugins: inside the project Composer would otherwise load plugins from vendor/.
+        run: |
+          composer config --no-plugins --global --auth --unset github-oauth.github.com
+          left=$(composer config --no-plugins --global github-oauth)
+          if [ "$left" != '{}' ]; then
+            echo "::error::Composer still has a github-oauth entry"
+            exit 1
+          fi
+      - name: prepare
+        id: prepare
+        env:
+          MINOR: ${{ inputs.minor }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          if [ "$MINOR" = true ]; then set -- --minor; fi
+          php tools/codegen/release.php "$RUNNER_TEMP/out" "$@" >> "$GITHUB_OUTPUT"
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/out/summary.md" ]; then
+            cat "$RUNNER_TEMP/out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: attention list
+        id: attention
+        if: steps.prepare.outputs.attention == 'true'
+        run: |
+          delimiter=$(openssl rand -hex 16)
+          {
+            echo "list<<$delimiter"
+            cat "$RUNNER_TEMP/out/attention.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+      - name: push
+        id: push
+        if: steps.prepare.outputs.release == 'true'
+        # Only this step is given the token. This is not a sandbox: third-party code run above could still
+        # change what this step executes (PATH, BASH_ENV, git config).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -c core.hooksPath=/dev/null push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/release/next
+          delimiter=$(openssl rand -hex 16)
+          {
+            echo "sha=$(git rev-parse HEAD)"
+            echo "notes<<$delimiter"
+            cat "$RUNNER_TEMP/out/notes.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+      package_version: ${{ needs.prepare.outputs.version }}
+
+  smoke:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/smoke.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+      package_version: ${{ needs.prepare.outputs.version }}
+    secrets: inherit
+
+  promote:
+    needs: [prepare, ci, smoke]
+    if: needs.prepare.outputs.release == 'true' && github.ref == 'refs/heads/main' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
+      - name: Fast-forward main and tag
+        env:
+          SHA: ${{ needs.prepare.outputs.sha }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: git push --atomic origin "$SHA:refs/heads/main" "$SHA:refs/tags/v$VERSION"
+
+  release:
+    needs: [prepare, promote]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NOTES: ${{ needs.prepare.outputs.notes }}
+        run: |
+          gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            || gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag --title "v$VERSION" --notes "$NOTES"
+
+  accept:
+    needs: [prepare, promote]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.3" # First entry = minimum PHP (composer.json require.php and config.platform.php).
+          extensions: grpc
+          coverage: none
+          tools: composer:v2
+      - name: Wait for Packagist
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          deadline=$((SECONDS + 900))
+          until curl -fsS --max-time 30 -o "$RUNNER_TEMP/p2.json" https://repo.packagist.org/p2/yc-sdk/yc-sdk.json \
+            && jq -e --arg v "v$VERSION" 'any(.packages["yc-sdk/yc-sdk"][]; .version == $v)' "$RUNNER_TEMP/p2.json" > /dev/null; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::v$VERSION is not on Packagist after 15 minutes: press Update on the package page, then Re-run failed jobs"
+              exit 1
+            fi
+            sleep 30
+          done
+      - name: Install from Packagist
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: php .github/scripts/consumer.php "$RUNNER_TEMP/consumer" "--packagist=$VERSION"
+
+  attention:
+    needs: [prepare, ci, smoke, promote, release, accept]
+    if: always() && needs.prepare.outputs.attention == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Endpoints need attention
+        env:
+          LIST: ${{ needs.prepare.outputs.attention_list }}
+        run: |
+          printf '%s\n' "$LIST"
+          echo "::error::the harvest found missing or stale services: edit tools/codegen/endpoints/overrides.json, see RELEASING.md"
+          exit 1

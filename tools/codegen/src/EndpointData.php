@@ -58,14 +58,14 @@ final class EndpointData
         return ['prefixes' => $sections['prefixes'] ?? [], 'unreachable' => $sections['unreachable'] ?? []];
     }
 
-    /** @return array{map: array<string, string>, snapshot: array<string, string>} */
+    /** @return array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} */
     public static function parseHarvested(string $json): array
     {
         $errors = [];
-        $sections = self::sections($json, ['map', 'snapshot'], $errors);
+        $sections = self::sections($json, ['map', 'snapshot'], $errors, ['missing']);
         self::fail($errors);
 
-        return ['map' => $sections['map'] ?? [], 'snapshot' => $sections['snapshot'] ?? []];
+        return ['map' => $sections['map'] ?? [], 'snapshot' => $sections['snapshot'] ?? [], 'missing' => $sections['missing'] ?? []];
     }
 
     /** @return array<string, string> */
@@ -94,13 +94,14 @@ final class EndpointData
     }
 
     /**
-     * Decodes and checks a two-section file; collects every problem into $errors.
+     * Decodes and checks a file of string-to-string sections; collects every problem into $errors.
      *
-     * @param list<string> $names
+     * @param list<string> $names required sections
      * @param list<string> $errors
+     * @param list<string> $optional
      * @return array<string, array<string, string>>
      */
-    private static function sections(string $json, array $names, array &$errors): array
+    private static function sections(string $json, array $names, array &$errors, array $optional = []): array
     {
         try {
             $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
@@ -124,7 +125,7 @@ final class EndpointData
         }
         foreach ($data as $name => $section) {
             $name = (string) $name;
-            if (!in_array($name, $names, true)) {
+            if (!in_array($name, [...$names, ...$optional], true)) {
                 $errors[] = "unexpected section '$name'";
             }
             if (!is_array($section) || ($section !== [] && array_is_list($section))) {

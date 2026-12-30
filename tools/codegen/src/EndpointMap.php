@@ -64,7 +64,7 @@ final class EndpointMap
 
     /**
      * @param array{prefixes: array<string, string>, unreachable: array<string, string>} $overrides
-     * @param array{map: array<string, string>, snapshot: array<string, string>} $harvested
+     * @param array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} $harvested
      */
     public static function resolve(string $service, array $overrides, array $harvested): Resolution
     {
@@ -95,16 +95,42 @@ final class EndpointMap
     }
 
     /**
+     * Services that the resolve gate lets through: no address now, none with the previous harvest either.
+     *
      * @param array<string, array{probe: string, methods: list<string>}> $services
      * @param array{prefixes: array<string, string>, unreachable: array<string, string>} $overrides
-     * @param array{map: array<string, string>, snapshot: array<string, string>} $harvested
+     * @param array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} $harvested
+     * @param ?array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} $previous
+     * @return array<string, string> service => reason
+     */
+    public static function missing(array $services, array $overrides, array $harvested, ?array $previous): array
+    {
+        $out = [];
+        if ($previous === null) {
+            return $out;
+        }
+        foreach ($services as $service => $_) {
+            $service = (string) $service;
+            $error = self::resolve($service, $overrides, $harvested)->error;
+            if ($error !== null && !self::isUnreachable($service, $overrides) && self::resolve($service, $overrides, $previous)->address === null) {
+                $out[$service] = $error;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<string, array{probe: string, methods: list<string>}> $services
+     * @param array{prefixes: array<string, string>, unreachable: array<string, string>} $overrides
+     * @param array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} $harvested
      */
     public static function check(array $services, array $overrides, array $harvested): void
     {
         $lines = [];
         foreach ($services as $service => $_) {
             $error = self::resolve((string) $service, $overrides, $harvested)->error;
-            if ($error !== null && !self::isUnreachable((string) $service, $overrides)) {
+            if ($error !== null && !self::isUnreachable((string) $service, $overrides) && !isset($harvested['missing'][$service])) {
                 $lines[] = "  $service: $error";
             }
         }
@@ -120,7 +146,7 @@ final class EndpointMap
     /**
      * @param array<string, array{probe: string, methods: list<string>}> $services
      * @param array{prefixes: array<string, string>, unreachable: array<string, string>} $overrides
-     * @param array{map: array<string, string>, snapshot: array<string, string>} $harvested
+     * @param array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} $harvested
      * @return array{prefixes: array<string, string>, snapshot: array<string, string>}
      */
     public static function fold(array $services, array $overrides, array $harvested): array
@@ -134,7 +160,7 @@ final class EndpointMap
             }
             if ($r->error === null) {
                 $prefixes[$r->rule] = $r->value;
-            } elseif (self::isUnreachable((string) $service, $overrides)) {
+            } elseif (self::isUnreachable((string) $service, $overrides) || isset($harvested['missing'][$service])) {
                 $dead[(string) $service] = $r;
             }
         }

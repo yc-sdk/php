@@ -123,6 +123,7 @@
     "yandex.cloud.ydb.v1": "ydb",
     "yandex.cloud.ytsaurus.v1": "managed-ytsaurus"
   },
+  "missing": {},
   "snapshot": {
     "adviser": "adviser.api.cloud.yandex.net:443",
     "ai-assistants": "assistant.api.cloud.yandex.net:443",

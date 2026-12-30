@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use YcSdk\Codegen\EndpointData;
 use YcSdk\Codegen\GeneratorException;
 use YcSdk\Codegen\Harvest;
+use YcSdk\Codegen\Verdict;
 use YcSdk\Tests\Support\FakeServer;
 use YcSdk\Tests\Support\HttpServer;
 
@@ -40,6 +41,17 @@ final class HarvestTest extends TestCase
         }
     }
 
+    public function testExitCode(): void
+    {
+        $ok = new Verdict('ok', '');
+        $missing = new Verdict('missing', '');
+
+        self::assertSame(0, Harvest::exitCode(['a' => $ok, 'b' => new Verdict('warn', '')]));
+        self::assertSame(2, Harvest::exitCode(['a' => $ok, 'b' => $missing]));
+        self::assertSame(2, Harvest::exitCode(['a' => $ok, 'b' => new Verdict('stale', '')]));
+        self::assertSame(1, Harvest::exitCode(['a' => $missing, 'b' => new Verdict('fail', '')]));
+    }
+
     public function testFetchGoMap(): void
     {
         $body = "var m = map[protoreflect.FullName]string{\n\tprotoreflect.FullName(\"yandex.cloud.iam\"): \"iam\",\n}\n";
@@ -68,7 +80,63 @@ final class HarvestTest extends TestCase
     public function testFetchGoMapUnreachable(): void
     {
         $this->expectException(GeneratorException::class);
-        Harvest::fetchGoMap('http://127.0.0.1:1/');
+        Harvest::fetchGoMap('http://127.0.0.1:1/', []);
+    }
+
+    public function testFetchGoMapRetries429(): void
+    {
+        $body = "var m = map[protoreflect.FullName]string{}\n";
+        $server = HttpServer::start(__DIR__ . '/../../../tests/Support/metadata-router.php', ['fail' => 2, 'failStatus' => 429, 'status' => 200, 'body' => $body]);
+        try {
+            self::assertSame($body, Harvest::fetchGoMap($server->url('/x'), [0.0, 0.0, 0.0]));
+            self::assertCount(3, $server->requests());
+        } finally {
+            $server->stop();
+        }
+    }
+
+    public function testFetchGoMapGivesUp(): void
+    {
+        $server = HttpServer::start(__DIR__ . '/../../../tests/Support/metadata-router.php', ['fail' => 9, 'failStatus' => 503]);
+        try {
+            $this->expectException(GeneratorException::class);
+            $this->expectExceptionMessage('503');
+            try {
+                Harvest::fetchGoMap($server->url('/x'), [0.0, 0.0]);
+            } finally {
+                self::assertCount(3, $server->requests());
+            }
+        } finally {
+            $server->stop();
+        }
+    }
+
+    public function testFetchGoMapDoesNotRetry404(): void
+    {
+        $server = HttpServer::start(__DIR__ . '/../../../tests/Support/metadata-router.php', ['status' => 404]);
+        try {
+            $this->expectException(GeneratorException::class);
+            try {
+                Harvest::fetchGoMap($server->url('/x'), [0.0, 0.0]);
+            } finally {
+                self::assertCount(1, $server->requests());
+            }
+        } finally {
+            $server->stop();
+        }
+    }
+
+    public function testListRetriesUnavailable(): void
+    {
+        // the pause only elapses when there is a second attempt
+        $start = hrtime(true);
+        try {
+            Harvest::listEndpoints('localhost:1', null, [0.3]);
+            self::fail('expected GeneratorException');
+        } catch (GeneratorException $e) {
+            self::assertStringContainsString('List failed: UNAVAILABLE', $e->getMessage());
+        }
+        self::assertGreaterThanOrEqual(0.3, (hrtime(true) - $start) / 1e9);
     }
 
     private const REL = 'tools/codegen/endpoints/harvested.json';

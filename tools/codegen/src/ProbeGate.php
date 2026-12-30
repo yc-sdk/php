@@ -10,14 +10,15 @@ final class ProbeGate
     /**
      * @param array<string, array{probe: string, methods: list<string>}> $services
      * @param array{prefixes: array<string, string>, unreachable: array<string, string>} $overrides
-     * @param array{map: array<string, string>, snapshot: array<string, string>} $harvested
-     * @param ?array{map: array<string, string>, snapshot: array<string, string>} $previous
+     * @param array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} $harvested
+     * @param ?array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} $previous
      * @return array<string, Verdict>
      */
     public static function run(array $services, array $overrides, array $harvested, ?array $previous, ProbeRunner $runner): array
     {
         $verdicts = [];
         $absent = []; // services that need candidate hints
+        $silent = []; // unreachable without an address: stale if a known one answers
         $jobs = [];
         $jobService = [];
         foreach ($services as $service => $info) {
@@ -25,11 +26,16 @@ final class ProbeGate
             $r = EndpointMap::resolve($service, $overrides, $harvested);
             $before = $previous === null ? null : EndpointMap::resolve($service, $overrides, $previous)->address;
             if ($r->address === null) {
-                if (!EndpointMap::isUnreachable($service, $overrides)) {
-                    $verdicts[$service] = new Verdict('fail', ($r->error ?? 'no rule') . ($before !== null ? " (was $before)" : ''));
-                    $absent[] = $service;
-                } else {
+                if (EndpointMap::isUnreachable($service, $overrides)) {
                     $verdicts[$service] = new Verdict('ok', '');
+                    $silent[] = $service;
+                } else {
+                    // never had an address: does not block the release (weekly design 5)
+                    $verdicts[$service] = new Verdict(
+                        $previous !== null && $before === null ? 'missing' : 'fail',
+                        ($r->error ?? 'no rule') . ($before !== null ? " (was $before)" : ''),
+                    );
+                    $absent[] = $service;
                 }
                 continue;
             }
@@ -60,8 +66,8 @@ final class ProbeGate
             }
         }
 
-        if ($absent !== []) {
-            self::addCandidates($verdicts, $absent, $services, $overrides, $harvested, $runner);
+        if ($absent !== [] || $silent !== []) {
+            self::addCandidates($verdicts, [...$absent, ...$silent], $services, $overrides, $harvested, $runner);
         }
         ksort($verdicts, SORT_STRING);
 
@@ -73,7 +79,7 @@ final class ProbeGate
      * @param list<string> $absent
      * @param array<string, array{probe: string, methods: list<string>}> $services
      * @param array{prefixes: array<string, string>, unreachable: array<string, string>} $overrides
-     * @param array{map: array<string, string>, snapshot: array<string, string>} $harvested
+     * @param array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} $harvested
      */
     private static function addCandidates(array &$verdicts, array $absent, array $services, array $overrides, array $harvested, ProbeRunner $runner): void
     {
@@ -109,6 +115,9 @@ final class ProbeGate
                 continue;
             }
             $v = $verdicts[$service];
+            if ($v->level === 'ok') { // only unreachable services without an address are searched while ok
+                $v = new Verdict('stale', 'listed in unreachable, answers elsewhere');
+            }
             $verdicts[$service] = new Verdict($v->level, $v->reason . "\n     candidates: " . implode(', ', $lines[$service]));
         }
     }

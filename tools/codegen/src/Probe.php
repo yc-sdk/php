@@ -47,7 +47,7 @@ final class Probe
         $name = self::codeName($code);
         if ($outcome === ProbeOutcome::Present) {
             return $unreachable
-                ? new Verdict('warn', "$address → $name: answers, remove it from unreachable")
+                ? new Verdict('stale', "$address → $name: answers, remove it from unreachable")
                 : new Verdict('ok', '');
         }
         if ($outcome === ProbeOutcome::Inconclusive) {
@@ -62,7 +62,9 @@ final class Probe
             : rtrim("$address: $name $details");
         $moved = !$hasPrevious || ($before !== null && $before !== $address);
         if (!$moved) {
-            return new Verdict('warn', "$reason: missing, add a rule or list it in unreachable");
+            return $outcome === ProbeOutcome::Absent
+                ? new Verdict('missing', "$reason: add a rule or list it in unreachable")
+                : new Verdict('warn', $reason); // a one-off timeout must not turn the run red
         }
         if ($before !== null) {
             $reason .= " (was $before)";
@@ -73,27 +75,26 @@ final class Probe
 
     /**
      * @param array<string, Verdict> $verdicts
-     * @return string counts line, then FAIL lines, then WARN lines, each sorted by service name
+     * @return string counts line, then FAIL, MISSING, STALE and WARN lines, each sorted by service name
      */
     public static function summary(array $verdicts): string
     {
         ksort($verdicts, SORT_STRING);
-        $counts = ['ok' => 0, 'warn' => 0, 'fail' => 0];
-        $fail = [];
-        $warn = [];
+        $counts = ['ok' => 0, 'warn' => 0, 'missing' => 0, 'stale' => 0, 'fail' => 0];
+        $lines = ['fail' => [], 'missing' => [], 'stale' => [], 'warn' => []];
         foreach ($verdicts as $service => $verdict) {
             $counts[$verdict->level]++;
-            if ($verdict->level === 'fail') {
-                $fail[] = "FAIL $service: $verdict->reason";
-            } elseif ($verdict->level === 'warn') {
-                $warn[] = "WARN $service: $verdict->reason";
+            if ($verdict->level !== 'ok') {
+                $lines[$verdict->level][] = strtoupper($verdict->level) . " $service: $verdict->reason";
             }
         }
 
         return implode("\n", [
-            "{$counts['ok']} ok, {$counts['warn']} warn, {$counts['fail']} fail",
-            ...$fail,
-            ...$warn,
+            "{$counts['ok']} ok, {$counts['warn']} warn, {$counts['missing']} missing, {$counts['stale']} stale, {$counts['fail']} fail",
+            ...$lines['fail'],
+            ...$lines['missing'],
+            ...$lines['stale'],
+            ...$lines['warn'],
         ]);
     }
 }

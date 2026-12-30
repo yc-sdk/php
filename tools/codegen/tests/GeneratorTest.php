@@ -7,8 +7,10 @@ namespace YcSdk\Codegen\Tests;
 use PHPUnit\Framework\TestCase;
 use YcSdk\Codegen\AreaGraph;
 use YcSdk\Codegen\EndpointData;
+use YcSdk\Codegen\EndpointMap;
 use YcSdk\Codegen\Generator;
 use YcSdk\Codegen\GeneratorException;
+use YcSdk\Codegen\Protoc;
 
 final class GeneratorTest extends TestCase
 {
@@ -162,6 +164,24 @@ final class GeneratorTest extends TestCase
             self::assertStringContainsString('no rule', $e->getMessage());
             self::assertSame(['marker' => 'x'], self::snapshot($out));
         }
+    }
+
+    public function testServicesInMissingDoNotBlockGeneration(): void
+    {
+        $root = Fixture::root() . '/tools/codegen/fixtures/ok';
+        $services = EndpointMap::services(Fixture::compile($root), Protoc::targets($root));
+        $ep = $this->tmpDir();
+        file_put_contents("$ep/overrides.json", "{\n  \"prefixes\": {},\n  \"unreachable\": {}\n}\n");
+        file_put_contents("$ep/harvested.json", EndpointData::canonical([
+            'map' => [],
+            'missing' => array_fill_keys(array_keys($services), 'no rule'),
+            'snapshot' => [],
+        ]));
+        [$g, $out] = $this->generator('ok', null, null, $ep);
+
+        $g->run();
+
+        self::assertNotSame([], self::snapshot($out));
     }
 
     public function testMethodKeyInOverridesIsRejected(): void

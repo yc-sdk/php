@@ -74,7 +74,7 @@ Set `YC_FOLDER_ID`. Credentials come from `YC_IAM_TOKEN`, `YC_SERVICE_ACCOUNT_KE
 
 ## Versioning
 
-The 0.x line: API stability is not promised. Breaking changes come from the cloudapi protos and only in minor versions, so require `^0.1`. Call methods with named arguments only. The changelog is GitHub Releases.
+The 0.x line: API stability is not promised. Breaking changes come from the cloudapi protos and only in minor versions; `composer require` pins the current minor line. Call methods with named arguments only. The changelog is GitHub Releases.
 
 ## Known issues
 

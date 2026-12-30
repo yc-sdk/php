@@ -57,17 +57,17 @@ final class ProbeTest extends TestCase
     {
         $addr = self::ADDR;
         // [outcome, code, unreachable, before, hasPrevious, level, reason]
-        yield 'present, listed' => [ProbeOutcome::Present, 16, true, $addr, true, 'warn', "$addr → UNAUTHENTICATED: answers, remove it from unreachable"];
+        yield 'present, listed' => [ProbeOutcome::Present, 16, true, $addr, true, 'stale', "$addr → UNAUTHENTICATED: answers, remove it from unreachable"];
         yield 'present, not listed' => [ProbeOutcome::Present, 16, false, $addr, true, 'ok', ''];
         yield 'absent, listed' => [ProbeOutcome::Absent, 12, true, 'old:443', true, 'ok', ''];
         yield 'network, listed' => [ProbeOutcome::Network, 14, true, 'old:443', true, 'ok', ''];
         yield 'absent, moved' => [ProbeOutcome::Absent, 12, false, 'old:443', true, 'fail', "$addr → UNIMPLEMENTED (was old:443)"];
-        yield 'absent, same address' => [ProbeOutcome::Absent, 12, false, $addr, true, 'warn', "$addr → UNIMPLEMENTED: missing, add a rule or list it in unreachable"];
-        yield 'absent, new service' => [ProbeOutcome::Absent, 12, false, null, true, 'warn', "$addr → UNIMPLEMENTED: missing, add a rule or list it in unreachable"];
+        yield 'absent, same address' => [ProbeOutcome::Absent, 12, false, $addr, true, 'missing', "$addr → UNIMPLEMENTED: add a rule or list it in unreachable"];
+        yield 'absent, new service' => [ProbeOutcome::Absent, 12, false, null, true, 'missing', "$addr → UNIMPLEMENTED: add a rule or list it in unreachable"];
         yield 'absent, no previous data' => [ProbeOutcome::Absent, 12, false, null, false, 'fail', "$addr → UNIMPLEMENTED"];
         yield 'network, moved' => [ProbeOutcome::Network, 14, false, 'old:443', true, 'fail', "$addr: UNAVAILABLE connection refused (was old:443)"];
-        yield 'network, same address' => [ProbeOutcome::Network, 14, false, $addr, true, 'warn', "$addr: UNAVAILABLE connection refused: missing, add a rule or list it in unreachable"];
-        yield 'network, new service' => [ProbeOutcome::Network, 14, false, null, true, 'warn', "$addr: UNAVAILABLE connection refused: missing, add a rule or list it in unreachable"];
+        yield 'network, same address' => [ProbeOutcome::Network, 14, false, $addr, true, 'warn', "$addr: UNAVAILABLE connection refused"];
+        yield 'network, new service' => [ProbeOutcome::Network, 14, false, null, true, 'warn', "$addr: UNAVAILABLE connection refused"];
         yield 'network, no previous data' => [ProbeOutcome::Network, 14, false, null, false, 'fail', "$addr: UNAVAILABLE connection refused"];
         yield 'inconclusive, not listed' => [ProbeOutcome::Inconclusive, 13, false, $addr, true, 'warn', "$addr → INTERNAL (inconclusive)"];
         yield 'inconclusive, listed' => [ProbeOutcome::Inconclusive, 13, true, $addr, true, 'warn', "$addr → INTERNAL (inconclusive)"];
@@ -103,13 +103,15 @@ final class ProbeTest extends TestCase
             'b' => new Verdict('ok', ''),
             'c' => new Verdict('warn', 'C reason'),
             'a' => new Verdict('fail', 'A reason'),
+            'd' => new Verdict('stale', 'D reason'),
+            'e' => new Verdict('missing', 'E reason'),
         ]);
 
-        self::assertSame("1 ok, 1 warn, 1 fail\nFAIL a: A reason\nWARN c: C reason", $summary);
+        self::assertSame("1 ok, 1 warn, 1 missing, 1 stale, 1 fail\nFAIL a: A reason\nMISSING e: E reason\nSTALE d: D reason\nWARN c: C reason", $summary);
     }
 
     public function testSummaryEmpty(): void
     {
-        self::assertSame('0 ok, 0 warn, 0 fail', Probe::summary([]));
+        self::assertSame('0 ok, 0 warn, 0 missing, 0 stale, 0 fail', Probe::summary([]));
     }
 }

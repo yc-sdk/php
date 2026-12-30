@@ -39,7 +39,7 @@ final class ProbeGateTest extends TestCase
         return new ProbeRunner(2, 5.0, [0.0, 0.0, 0.0], FakeServer::rootCert());
     }
 
-    /** @return array{map: array<string, string>, snapshot: array<string, string>} */
+    /** @return array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} */
     private function harvested(string $moved = 'a'): array
     {
         $map = [];
@@ -52,6 +52,7 @@ final class ProbeGateTest extends TestCase
         return [
             'map' => $map,
             'snapshot' => ['a' => $this->a->address(), 'b1' => $this->b->address(), 'b2' => $this->b->address(), 'closed' => 'localhost:1'],
+            'missing' => [],
         ];
     }
 
@@ -91,8 +92,7 @@ final class ProbeGateTest extends TestCase
         self::assertIsString($line);
         self::assertStringNotContainsString($this->a->address(), $line);
         self::assertStringNotContainsString('localhost:1 ', $line);
-        self::assertSame('warn', $v['test.v1.Gone']->level);
-        self::assertStringContainsString('missing', $v['test.v1.Gone']->reason);
+        self::assertSame('missing', $v['test.v1.Gone']->level);
     }
 
     public function testUnreachable(): void
@@ -100,7 +100,7 @@ final class ProbeGateTest extends TestCase
         $o = ['prefixes' => [], 'unreachable' => ['test.v1.Gone' => 'x', 'test.v1.Present' => 'x']];
         $v = ProbeGate::run(self::services(['Present', 'Gone']), $o, $this->harvested(), null, $this->runner());
         self::assertSame('ok', $v['test.v1.Gone']->level);
-        self::assertSame('warn', $v['test.v1.Present']->level);
+        self::assertSame('stale', $v['test.v1.Present']->level);
         self::assertStringContainsString('remove it from unreachable', $v['test.v1.Present']->reason);
     }
 
@@ -124,6 +124,45 @@ final class ProbeGateTest extends TestCase
         self::assertSame('fail', $v['test.v1.Moved']->level);
         self::assertStringContainsString('no rule', $v['test.v1.Moved']->reason);
         self::assertStringContainsString($this->b->address() . ' (UNAUTHENTICATED)', $v['test.v1.Moved']->reason);
+    }
+
+    public function testNewServiceWithoutRuleIsMissing(): void
+    {
+        $h = $this->harvested();
+        unset($h['map']['test.v1.Moved']);
+        $v = ProbeGate::run(self::services(['Moved']), self::NONE, $h, $h, $this->runner());
+        self::assertSame('missing', $v['test.v1.Moved']->level);
+        self::assertStringContainsString('no rule', $v['test.v1.Moved']->reason);
+        self::assertStringContainsString($this->b->address() . ' (UNAUTHENTICATED)', $v['test.v1.Moved']->reason);
+    }
+
+    public function testLostRuleFails(): void
+    {
+        $previous = $this->harvested('b1');
+        $h = $this->harvested();
+        unset($h['map']['test.v1.Moved']);
+        $v = ProbeGate::run(self::services(['Moved']), self::NONE, $h, $previous, $this->runner());
+        self::assertSame('fail', $v['test.v1.Moved']->level);
+        self::assertStringContainsString('(was ' . $this->b->address() . ')', $v['test.v1.Moved']->reason);
+    }
+
+    public function testUnreachableAnsweringElsewhereIsStale(): void
+    {
+        $h = $this->harvested();
+        unset($h['map']['test.v1.Moved']);
+        $o = ['prefixes' => [], 'unreachable' => ['test.v1.Moved' => 'x']];
+        $v = ProbeGate::run(self::services(['Moved']), $o, $h, $h, $this->runner());
+        self::assertSame('stale', $v['test.v1.Moved']->level);
+        self::assertStringStartsWith('listed in unreachable, answers elsewhere', $v['test.v1.Moved']->reason);
+        self::assertStringContainsString('candidates: ' . $this->b->address(), $v['test.v1.Moved']->reason);
+    }
+
+    public function testUnreachableSilentEverywhereIsOk(): void
+    {
+        $o = ['prefixes' => [], 'unreachable' => ['test.v1.Nope' => 'x']];
+        $v = ProbeGate::run(self::services(['Nope']), $o, $this->harvested(), null, $this->runner());
+        self::assertSame('ok', $v['test.v1.Nope']->level);
+        self::assertSame('', $v['test.v1.Nope']->reason);
     }
 
     public function testOverrideAddressIsOfferedAsCandidate(): void

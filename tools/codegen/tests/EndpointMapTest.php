@@ -25,11 +25,11 @@ final class EndpointMapTest extends TestCase
     /**
      * @param array<string, string> $map
      * @param array<string, string> $snapshot
-     * @return array{map: array<string, string>, snapshot: array<string, string>}
+     * @return array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>}
      */
     private static function h(array $map, array $snapshot = []): array
     {
-        return ['map' => $map, 'snapshot' => $snapshot];
+        return ['map' => $map, 'snapshot' => $snapshot, 'missing' => []];
     }
 
     /**
@@ -177,6 +177,26 @@ final class EndpointMapTest extends TestCase
             ['prefixes' => [], 'snapshot' => []],
             EndpointMap::fold(self::svc(['a.v1.Dead']), $o, $h),
         );
+    }
+
+    public function testMissingPassesGateAndKeepsDeadRuleUnderParent(): void
+    {
+        $h = ['missing' => ['a.v1.Dead' => 'id "gone" is not in snapshot']] + self::h(['a' => 'id1', 'a.v1.Dead' => 'gone'], ['id1' => 'h:443']);
+        $services = self::svc(['a.v1.Live', 'a.v1.Dead']);
+
+        EndpointMap::check($services, self::NONE, $h);
+        self::assertSame(['a' => 'id1', 'a.v1.Dead' => 'gone'], EndpointMap::fold($services, self::NONE, $h)['prefixes']);
+    }
+
+    public function testMissingComputation(): void
+    {
+        $services = self::svc(['x.v1.Listed', 'x.v1.Lost', 'x.v1.New', 'x.v1.Ok']);
+        $o = self::o([], ['x.v1.Listed' => 'down']);
+        $h = self::h(['x.v1.Ok' => 'h:443']);
+        $previous = self::h(['x.v1.Lost' => 'h:443']);
+
+        self::assertSame(['x.v1.New' => 'no rule'], EndpointMap::missing($services, $o, $h, $previous));
+        self::assertSame([], EndpointMap::missing($services, $o, $h, null));
     }
 
     public function testFoldDropsUnusedRulesAndIds(): void

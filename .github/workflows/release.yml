@@ -53,7 +53,18 @@ jobs:
         with:
           path: tools/codegen/.cache
           key: protoc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/codegen/protoc.json') }}
-      - run: composer install --no-interaction --no-progress
+      # setup-php wrote the job token (contents: write) to Composer's global auth.json. No plugin or script
+      # runs until the next step has removed it.
+      - run: composer install --no-interaction --no-progress --no-plugins --no-scripts
+      - name: Remove the token from Composer
+        # --no-plugins: inside the project Composer would otherwise load plugins from vendor/.
+        run: |
+          composer config --no-plugins --global --auth --unset github-oauth.github.com
+          left=$(composer config --no-plugins --global github-oauth)
+          if [ "$left" != '{}' ]; then
+            echo "::error::Composer still has a github-oauth entry"
+            exit 1
+          fi
       - name: prepare
         id: prepare
         env:
@@ -84,11 +95,12 @@ jobs:
       - name: push
         id: push
         if: steps.prepare.outputs.release == 'true'
-        # The token reaches only this step: the steps above run third-party code.
+        # Only this step is given the token. This is not a sandbox: third-party code run above could still
+        # change what this step executes (PATH, BASH_ENV, git config).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/release/next
+          git -c core.hooksPath=/dev/null push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/release/next
           delimiter=$(openssl rand -hex 16)
           {
             echo "sha=$(git rev-parse HEAD)"

@@ -45,6 +45,7 @@ php tools/codegen/release.php --check
 | `release` | The tag exists, the package is out | Re-run failed jobs |
 | `accept` | The tag exists, Packagist does not show the version | Press Update on the package page, then Re-run failed jobs |
 | `attention` | The release is out, if there was one | Fix `overrides.json` through a PR |
+| The run ended "cancelled": GitHub keeps only one pending run per concurrency group, so a second Smoke started by hand can cancel the waiting one of the release | `main` is untouched | Start Release again |
 
 ## Missing and stale services
 

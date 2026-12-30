@@ -13,10 +13,12 @@ use OpenTelemetry\SDK\Trace\SpanDataInterface;
 use OpenTelemetry\SDK\Trace\SpanExporter\InMemoryExporter;
 use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use YcSdk\Credentials;
 use YcSdk\CredentialsProvider;
 use YcSdk\Exception\ApiException;
+use YcSdk\Internal\Transport;
 use YcSdk\Sdk;
 use YcSdk\Tests\Support\ArrayCache;
 use YcSdk\Tests\Support\FakeServer;
@@ -111,6 +113,28 @@ final class TracingTest extends TestCase
         $s = $this->spans()[0];
         self::assertSame(5, $s->getAttributes()->get('rpc.grpc.status_code'));
         self::assertSame(\OpenTelemetry\API\Trace\StatusCode::STATUS_ERROR, $s->getStatus()->getCode());
+    }
+
+    /** @param \Closure(Transport): mixed $call */
+    #[DataProvider('undecodableCalls')]
+    public function testUndecodableMessageEndsInternal(\Closure $call): void
+    {
+        try {
+            $call($this->sdk(scenario: 'stream')->transport());
+            self::fail('ApiException expected');
+        } catch (ApiException $e) {
+            self::assertSame(13, $e->getCode());
+        }
+        self::assertCount(1, $this->spans());
+        self::assertSame(13, $this->spans()[0]->getAttributes()->get('rpc.grpc.status_code'));
+        self::assertSame(\OpenTelemetry\API\Trace\StatusCode::STATUS_ERROR, $this->spans()[0]->getStatus()->getCode());
+    }
+
+    /** @return iterable<string, array{\Closure(Transport): mixed}> */
+    public static function undecodableCalls(): iterable
+    {
+        yield 'unary' => [static fn(Transport $t): StringValue => $t->unary('test.S', 'Garbage', self::str('q'), StringValue::class, null)];
+        yield from StreamingTest::streamingCalls();
     }
 
     public function testStreamSpanEndsWithStream(): void

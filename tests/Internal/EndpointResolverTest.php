@@ -104,7 +104,7 @@ final class EndpointResolverTest extends TestCase
     public function testGarbageDiscoveryCacheIsMiss(): void
     {
         $key = 'yc_sdk.endpoints.' . substr(hash('sha256', 'api.cloud.yandex.net:443'), 0, 32);
-        foreach ([false, 'str'] as $garbage) {
+        foreach ([false, 'str', []] as $garbage) {
             $cache = new ArrayCache();
             $cache->data[$key] = $garbage;
             $r = $this->resolver([], ['yandex.cloud.compute' => 'compute'], [], ['compute' => 'c:1'], cache: $cache);
@@ -148,6 +148,23 @@ final class EndpointResolverTest extends TestCase
         $this->expectException(EndpointException::class);
         $this->expectExceptionMessage('compute');
         $r->resolve('yandex.cloud.compute.v1.A', 'X');
+    }
+
+    public function testEmptyDiscoveryIsNotRemembered(): void
+    {
+        $cache = new ArrayCache();
+        $tables = [[], ['compute' => 'c:1']];
+        $r = $this->resolver([], ['yandex.cloud.compute' => 'compute'], [], static function () use (&$tables): array {
+            return array_shift($tables) ?? [];
+        }, cache: $cache);
+        try {
+            $r->resolve('yandex.cloud.compute.v1.A', 'X');
+            self::fail('expected EndpointException');
+        } catch (EndpointException) {
+        }
+        self::assertSame([], $cache->data);
+        self::assertSame('c:1', $r->resolve('yandex.cloud.compute.v1.A', 'X'));
+        self::assertSame(2, $this->calls);
     }
 
     public function testAssertResolvable(): void

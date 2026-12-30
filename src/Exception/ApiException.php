@@ -60,6 +60,7 @@ final class ApiException extends YcException
         string $requestId,
         string $method,
         string $endpoint,
+        ?\Throwable $previous = null,
     ): self {
         $details = [];
         $raw = $trailers['grpc-status-details-bin'][0] ?? '';
@@ -79,6 +80,7 @@ final class ApiException extends YcException
             $method,
             $endpoint,
             $details,
+            $previous,
         );
     }
 }

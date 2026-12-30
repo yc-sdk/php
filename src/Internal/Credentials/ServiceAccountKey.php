@@ -44,6 +44,9 @@ final class ServiceAccountKey implements CredentialsProvider, Bindable
         if ($key === false) {
             throw new CredentialsException('Service account private key cannot be parsed');
         }
+        if ((openssl_pkey_get_details($key)['type'] ?? null) !== OPENSSL_KEYTYPE_RSA) {
+            throw new CredentialsException('Service account private key is not an RSA key');
+        }
 
         return new self($id, $sa, $key);
     }

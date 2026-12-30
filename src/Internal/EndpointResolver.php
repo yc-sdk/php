@@ -91,9 +91,12 @@ final class EndpointResolver
 
     private function lookup(string $id, string $full): string
     {
-        $this->table ??= $this->loadTable();
+        $table = $this->table ?? $this->loadTable();
+        if ($table !== []) { // an empty answer is not remembered: the next call asks discovery again
+            $this->table = $table;
+        }
 
-        return $this->table[$id] ?? throw new EndpointException("Endpoint id '$id' (for $full) is missing from the discovery response");
+        return $table[$id] ?? throw new EndpointException("Endpoint id '$id' (for $full) is missing from the discovery response");
     }
 
     /** @return array<string, string> */
@@ -120,7 +123,7 @@ final class EndpointResolver
 
             return $this->snapshot;
         }
-        if ($this->cache !== null) {
+        if ($this->cache !== null && $table !== []) {
             try {
                 $this->cache->set($key, $table, self::CACHE_TTL);
             } catch (\Throwable $e) {
@@ -134,7 +137,7 @@ final class EndpointResolver
     /** @phpstan-assert-if-true array<string, string> $v */
     private static function isTable(mixed $v): bool
     {
-        if (!\is_array($v)) {
+        if (!\is_array($v) || $v === []) {
             return false;
         }
         foreach ($v as $id => $address) {

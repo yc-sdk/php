@@ -59,7 +59,7 @@ final class Fixture
         return self::$phpOut[$fixtureRoot] = $dir;
     }
 
-    private static function rmrf(string $dir): void
+    public static function rmrf(string $dir): void
     {
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST) as $f) {
             if ($f instanceof \SplFileInfo) {

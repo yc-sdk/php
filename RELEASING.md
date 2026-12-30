@@ -47,7 +47,7 @@ If the mark was forgotten, start Release with `minor` right after the merge, and
 | Failed job | State | What to do |
 | --- | --- | --- |
 | `prepare`: harvest `FAIL`, generation, API comparison | `main` is untouched | Read the run summary, fix through a PR, start a new run |
-| `ci`, `smoke` | `main` is untouched, the commit is in `release/next` | The same |
+| `ci`, `smoke` | `main` is untouched, the commit is in `release/next` | The same. After a one-off network failure Re-run failed jobs is enough, as long as `main` has not moved |
 | `promote` rejected | `main` moved ahead, nothing is released | Start a new run or wait for the next week |
 | `release` | The tag exists, the package is out | Re-run failed jobs |
 | `accept` | The tag exists, Packagist does not show the version | Press Update on the package page, then Re-run failed jobs |

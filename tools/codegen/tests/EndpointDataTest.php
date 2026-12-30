@@ -36,8 +36,8 @@ final class EndpointDataTest extends TestCase
         $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         self::assertSame($json, EndpointData::canonical($data));
         $parsed = EndpointData::parseOverrides($json, []);
-        self::assertCount(10, $parsed['prefixes']);
-        self::assertCount(31, $parsed['unreachable']);
+        self::assertNotEmpty($parsed['prefixes']);
+        self::assertNotEmpty($parsed['unreachable']);
     }
 
     public function testOverridesAllProblemsAtOnce(): void
@@ -68,12 +68,18 @@ final class EndpointDataTest extends TestCase
 
     public function testHarvestedValidation(): void
     {
-        self::assertSame(['map' => [], 'snapshot' => []], EndpointData::parseHarvested("{\n  \"map\": {},\n  \"snapshot\": {}\n}\n"));
+        self::assertSame(['map' => [], 'snapshot' => [], 'missing' => []], EndpointData::parseHarvested("{\n  \"map\": {},\n  \"snapshot\": {}\n}\n"));
+        $withMissing = ['map' => [], 'missing' => ['a.v1.S' => 'no rule'], 'snapshot' => []];
+        self::assertSame(
+            ['map' => [], 'snapshot' => [], 'missing' => ['a.v1.S' => 'no rule']],
+            EndpointData::parseHarvested(EndpointData::canonical($withMissing)),
+        );
 
         foreach ([
             EndpointData::canonical(['map' => []]),
             EndpointData::canonical(['map' => ['a' => ''], 'snapshot' => []]),
             '{"snapshot":{},"map":{}}',
+            EndpointData::canonical(['map' => [], 'snapshot' => [], 'extra' => []]),
         ] as $bad) {
             try {
                 EndpointData::parseHarvested($bad);

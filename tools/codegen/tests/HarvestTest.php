@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use YcSdk\Codegen\EndpointData;
 use YcSdk\Codegen\GeneratorException;
 use YcSdk\Codegen\Harvest;
+use YcSdk\Codegen\Verdict;
 use YcSdk\Tests\Support\FakeServer;
 use YcSdk\Tests\Support\HttpServer;
 
@@ -38,6 +39,17 @@ final class HarvestTest extends TestCase
         } finally {
             $server->stop();
         }
+    }
+
+    public function testExitCode(): void
+    {
+        $ok = new Verdict('ok', '');
+        $missing = new Verdict('missing', '');
+
+        self::assertSame(0, Harvest::exitCode(['a' => $ok, 'b' => new Verdict('warn', '')]));
+        self::assertSame(2, Harvest::exitCode(['a' => $ok, 'b' => $missing]));
+        self::assertSame(2, Harvest::exitCode(['a' => $ok, 'b' => new Verdict('stale', '')]));
+        self::assertSame(1, Harvest::exitCode(['a' => $missing, 'b' => new Verdict('fail', '')]));
     }
 
     public function testFetchGoMap(): void

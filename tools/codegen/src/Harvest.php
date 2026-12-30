@@ -72,7 +72,7 @@ final class Harvest
     /**
      * The previous harvest for the probe gate: the committed file, else the file on disk, else none.
      *
-     * @return array{source: string, data: ?array{map: array<string, string>, snapshot: array<string, string>}}
+     * @return array{source: string, data: ?array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>}}
      */
     public static function baseline(string $root): array
     {
@@ -97,7 +97,7 @@ final class Harvest
         return ['source' => 'none (absolute gate)', 'data' => null];
     }
 
-    /** @return array{map: array<string, string>, snapshot: array<string, string>} */
+    /** @return array{map: array<string, string>, snapshot: array<string, string>, missing: array<string, string>} */
     private static function parseBaseline(string $json, string $source): array
     {
         try {
@@ -107,7 +107,7 @@ final class Harvest
         }
     }
 
-    /** @return int 0: the gate is green, 1: there are fails */
+    /** @return int 0: the gate is green, 1: there are fails, 2: only missing or stale (release, then go red) */
     public static function run(string $root, ProbeRunner $runner): int
     {
         $started = microtime(true);
@@ -130,7 +130,8 @@ final class Harvest
         $map = EndpointData::parseGoMap(self::fetchGoMap());
         $snapshot = self::listEndpoints();
         ksort($map, SORT_STRING);
-        $harvested = ['map' => $map, 'snapshot' => $snapshot];
+        $harvested = ['map' => $map, 'snapshot' => $snapshot, 'missing' => []];
+        $harvested['missing'] = EndpointMap::missing($services, $overrides, $harvested, $previous);
         if (file_put_contents("$dir/harvested.json", EndpointData::canonical($harvested)) === false) {
             throw new GeneratorException("Cannot write $dir/harvested.json");
         }
@@ -150,12 +151,17 @@ final class Harvest
             file_put_contents($stepSummary, "### composer harvest\n\n```\n$line$summary\n```\n", FILE_APPEND);
         }
 
-        foreach ($verdicts as $verdict) {
-            if ($verdict->level === 'fail') {
-                return 1;
-            }
+        return self::exitCode($verdicts);
+    }
+
+    /** @param array<string, Verdict> $verdicts */
+    public static function exitCode(array $verdicts): int
+    {
+        $levels = array_column($verdicts, 'level');
+        if (in_array('fail', $levels, true)) {
+            return 1;
         }
 
-        return 0;
+        return array_intersect(['missing', 'stale'], $levels) !== [] ? 2 : 0;
     }
 }

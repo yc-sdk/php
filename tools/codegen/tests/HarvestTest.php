@@ -128,9 +128,15 @@ final class HarvestTest extends TestCase
 
     public function testListRetriesUnavailable(): void
     {
-        $this->expectException(GeneratorException::class);
-        $this->expectExceptionMessage('List failed: UNAVAILABLE');
-        Harvest::listEndpoints('localhost:1', null, [0.0]);
+        // the pause only elapses when there is a second attempt
+        $start = hrtime(true);
+        try {
+            Harvest::listEndpoints('localhost:1', null, [0.3]);
+            self::fail('expected GeneratorException');
+        } catch (GeneratorException $e) {
+            self::assertStringContainsString('List failed: UNAVAILABLE', $e->getMessage());
+        }
+        self::assertGreaterThanOrEqual(0.3, (hrtime(true) - $start) / 1e9);
     }
 
     private const REL = 'tools/codegen/endpoints/harvested.json';

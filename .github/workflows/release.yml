@@ -13,9 +13,6 @@ on:
         description: Release a minor version even if no break is detected
         type: boolean
         default: false
-  # Temporary: a dry run while the pipeline is developed (not main). Task 7 removes this trigger.
-  push:
-    branches: [feat/weekly]
 
 permissions:
   contents: read

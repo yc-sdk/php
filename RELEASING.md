@@ -38,7 +38,7 @@ php tools/codegen/release.php --check
 
 ## Breaking behavior
 
-A change in `src/` that breaks behavior but not signatures is not detected by the API comparison. Mark its commit as breaking with `!` after the type or scope, as in `fix(core)!: retry only idempotent calls`. A commit so marked that touches `src/`, `generated/` or `composer.json` makes the next release a minor. Only the subject is read, not a `BREAKING CHANGE:` footer. A squash merge takes the PR title as its subject, so put the `!` in the title.
+A change in `src/` that breaks behavior but not signatures is not detected by the API comparison. Mark its commit as breaking with `!` after the type or scope, as in `fix(core)!: retry only idempotent calls`. A commit so marked that touches `src/`, `generated/` or `composer.json` makes the next release a minor. Only the subject is read, not a `BREAKING CHANGE:` footer. A squash merge takes the subject of the only commit or, with several commits, the PR title: check the subject in the merge dialog.
 
 If the mark was forgotten, start Release with `minor` right after the merge, and again if that run fails.
 

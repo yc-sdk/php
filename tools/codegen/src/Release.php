@@ -50,11 +50,29 @@ final class Release
      */
     public static function attention(array $output): array
     {
+        return self::verdicts($output, 'MISSING', 'STALE');
+    }
+
+    /**
+     * @param list<string> $output lines of `composer harvest`
+     * @return list<string> the FAIL lines with their continuation lines
+     */
+    public static function failures(array $output): array
+    {
+        return self::verdicts($output, 'FAIL');
+    }
+
+    /**
+     * @param list<string> $output
+     * @return list<string>
+     */
+    private static function verdicts(array $output, string ...$levels): array
+    {
         $lines = [];
         $keep = false;
         foreach ($output as $line) {
             if (!str_starts_with($line, '     ')) {
-                $keep = str_starts_with($line, 'MISSING ') || str_starts_with($line, 'STALE ');
+                $keep = in_array(strtok($line, ' '), $levels, true);
             }
             if ($keep) {
                 $lines[] = $line;

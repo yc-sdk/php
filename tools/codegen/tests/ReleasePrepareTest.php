@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YcSdk\Codegen\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use YcSdk\Codegen\GeneratorException;
 use YcSdk\Codegen\ReleasePrepare;
@@ -134,6 +135,124 @@ final class ReleasePrepareTest extends TestCase
         self::assertStringContainsString('release.php failed: the working tree is not clean', $this->read('summary.md'));
     }
 
+    public function testUntrackedFileRefused(): void
+    {
+        $this->write('src/RelSample/Stray.php', 'stray');
+        $head = $this->head();
+
+        $this->assertPrepareFails('working tree is not clean');
+
+        self::assertSame($head, $this->head());
+    }
+
+    public function testHarvestExit2WithoutLines(): void
+    {
+        $this->thing('public function go(): void {} public function more(): void {}');
+        $this->commit('feat: more');
+        $head = $this->head();
+
+        try {
+            $this->release(harvest: 'echo "WARN w.W: slow\n"; exit(2);')->prepare($this->out, false);
+            self::fail('no exception');
+        } catch (GeneratorException $e) {
+            self::assertStringContainsString('without a MISSING or STALE line', $e->getMessage());
+        }
+
+        self::assertSame($head, $this->head());
+    }
+
+    public function testSignalledHarvestFails(): void
+    {
+        // SIGINT is signal 2, which proc_close() alone reports like "exit(2)".
+        $harvest = 'echo "MISSING a.B: no address\n"; pcntl_signal(SIGINT, SIG_DFL); posix_kill(getmypid(), SIGINT); sleep(10);';
+
+        $this->expectException(GeneratorException::class);
+        $this->expectExceptionMessage('exited 130');
+
+        $this->release(harvest: $harvest)->prepare($this->out, false);
+    }
+
+    public function testHarvestFailuresInSummary(): void
+    {
+        $harvest = 'echo "WARN w.W: slow\nFAIL a.B: broken\n     detail\nMISSING c.D: no address\n"; exit(1);';
+
+        try {
+            $this->release(harvest: $harvest)->prepare($this->out, false);
+            self::fail('no exception');
+        } catch (GeneratorException) {
+        }
+
+        self::assertStringEndsWith(
+            "exited 1\n\n### Harvest failures\n\n```\nFAIL a.B: broken\n     detail\n```\n",
+            $this->read('summary.md'),
+        );
+    }
+
+    public function testUnwritableSummaryKeepsTheError(): void
+    {
+        mkdir($this->out . '/summary.md', 0777, true);
+
+        $this->expectException(GeneratorException::class);
+        $this->expectExceptionMessage('exited 1');
+
+        $this->release(harvest: 'exit(1);')->prepare($this->out, false);
+    }
+
+    #[TestWith(['{}', 'tree'])]
+    #[TestWith(['not json', 'tree'])]
+    #[TestWith(['{}', 'base'])]
+    public function testUnusableDumpFails(string $dump, string $side): void
+    {
+        $good = '{"A":{"kind":"class","final":true,"abstract":false,"parents":[],"methods":[],"constants":[],"properties":[]}}';
+        $script = 'file_put_contents($argv[2], str_ends_with($argv[2], ' . var_export("{$side}.json", true) . ') ? '
+            . var_export($dump, true) . ' : ' . var_export($good, true) . ');';
+
+        $this->expectException(GeneratorException::class);
+        $this->expectExceptionMessage('without a usable dump');
+
+        $this->release(apiDump: $script)->decide('v0.1.0');
+    }
+
+    public function testStaleFilesRemoved(): void
+    {
+        mkdir($this->out);
+        file_put_contents($this->out . '/notes.md', 'old');
+        file_put_contents($this->out . '/attention.md', 'old');
+
+        $this->release()->prepare($this->out, false);
+
+        self::assertFileDoesNotExist($this->out . '/notes.md');
+        self::assertFileDoesNotExist($this->out . '/attention.md');
+    }
+
+    public function testRequestedMinorWithBrokenBaseFails(): void
+    {
+        $this->breakBase();
+
+        $this->expectException(GeneratorException::class);
+        $this->expectExceptionMessage('cannot dump the API of v0.1.0');
+
+        $this->release()->prepare($this->out, true);
+    }
+
+    public function testSummaryKeepsAllReasons(): void
+    {
+        $methods = implode(' ', array_map(static fn(int $i): string => "public function m{$i}(): void {}", range(10, 69)));
+        $constants = implode(' ', array_map(static fn(int $i): string => "public const C{$i} = 1;", range(10, 69)));
+        $this->thing("{$methods} {$constants}");
+        $this->commit('feat: many');
+        $this->git($this->root, 'tag', '-f', 'v0.1.0');
+        $this->thing('');
+        $this->commit('feat!: none');
+
+        $this->release()->prepare($this->out, false);
+
+        self::assertStringContainsString("\n- and 11 more\n", $this->read('notes.md'));
+        self::assertStringNotContainsString('`C69`', $this->read('notes.md'));
+        self::assertStringContainsString('`C69`', $this->read('summary.md'));
+        self::assertStringNotContainsString(' more', $this->read('summary.md'));
+    }
+
     public function testNoTag(): void
     {
         $this->git($this->root, 'tag', '-d', 'v0.1.0');
@@ -157,12 +276,18 @@ final class ReleasePrepareTest extends TestCase
         self::assertSame($head, $this->head());
     }
 
-    public function testOutDirInsideRepositoryRefused(): void
+    #[TestWith(['repo/out/deep'])]
+    #[TestWith(['nowhere/../repo/out'])]
+    public function testOutDirInsideRepositoryRefused(string $path): void
     {
-        $this->expectException(GeneratorException::class);
-        $this->expectExceptionMessage('inside the repository');
+        try {
+            $this->release()->prepare("{$this->tmp}/{$path}", false);
+            self::fail('no exception');
+        } catch (GeneratorException) {
+        }
 
-        $this->release()->prepare($this->root . '/out', false);
+        self::assertDirectoryDoesNotExist($this->root . '/out');
+        self::assertDirectoryDoesNotExist($this->tmp . '/nowhere');
     }
 
     public function testBotCommit(): void
@@ -285,15 +410,16 @@ final class ReleasePrepareTest extends TestCase
         $this->assertPrepareFails('v0.2.0 is not a descendant');
     }
 
-    private function release(string $harvest = '', string $generate = ''): ReleasePrepare
+    private function release(string $harvest = '', string $generate = '', ?string $apiDump = null): ReleasePrepare
     {
+        file_put_contents($this->tmp . '/api-dump.php', "<?php {$apiDump}");
         file_put_contents($this->tmp . '/harvest.php', "<?php {$harvest}");
         file_put_contents($this->tmp . '/generate.php', "<?php {$generate}");
 
         $log = fopen($this->tmp . '/log', 'w');
         self::assertIsResource($log);
 
-        return new ReleasePrepare($this->root, [PHP_BINARY, $this->tmp . '/harvest.php'], [PHP_BINARY, $this->tmp . '/generate.php'], $log);
+        return new ReleasePrepare($this->root, [PHP_BINARY, $this->tmp . '/harvest.php'], [PHP_BINARY, $this->tmp . '/generate.php'], $log, $apiDump === null ? null : [PHP_BINARY, $this->tmp . '/api-dump.php']);
     }
 
     private function assertPrepareFails(string $message): void

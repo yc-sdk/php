@@ -21,6 +21,9 @@ final class ReleasePrepare
     /** @var list<string> */
     private readonly array $generate;
 
+    /** @var list<string> */
+    private readonly array $apiDump;
+
     /** @var resource */
     private readonly mixed $log;
 
@@ -28,13 +31,15 @@ final class ReleasePrepare
      * @param list<string>|null $harvest argv
      * @param list<string>|null $generate argv
      * @param resource|null $log where the output of harvest and generate is copied to; null: stderr
+     * @param list<string>|null $apiDump argv before `<package-dir> <out.json>`
      */
-    public function __construct(string $root, ?array $harvest = null, ?array $generate = null, mixed $log = null)
+    public function __construct(string $root, ?array $harvest = null, ?array $generate = null, mixed $log = null, ?array $apiDump = null)
     {
         $this->root = realpath($root) ?: throw new GeneratorException("{$root} is not a directory");
         $this->harvest = $harvest ?? [PHP_BINARY, dirname(__DIR__) . '/harvest.php'];
         $this->generate = $generate ?? [PHP_BINARY, dirname(__DIR__) . '/generate.php'];
         $this->log = $log ?? STDERR;
+        $this->apiDump = $apiDump ?? [PHP_BINARY, dirname(__DIR__) . '/api-dump.php'];
     }
 
     /** The newest release tag reachable from HEAD. */
@@ -70,7 +75,7 @@ final class ReleasePrepare
                 }
             }
 
-            $started = [self::startDump("{$tmp}/base", "{$tmp}/base.json"), self::startDump($this->root, "{$tmp}/tree.json")];
+            $started = [$this->startDump("{$tmp}/base", "{$tmp}/base.json"), $this->startDump($this->root, "{$tmp}/tree.json")];
             [$old, $new] = [self::dump($started[0]), self::dump($started[1])];
             if (is_string($new)) {
                 throw new GeneratorException("cannot dump the API of the working tree: {$new}");
@@ -98,20 +103,30 @@ final class ReleasePrepare
     public function prepare(string $outDir, bool $minor): array
     {
         $out = $this->outDir($outDir);
-        $attention = [];
+        $attention = $failures = [];
         try {
             $tag = $this->lastTag();
-            if ($this->git('status', '--porcelain', '--untracked-files=no') !== '') {
-                throw new GeneratorException('the working tree is not clean; to reset it: git restore --staged --worktree . && git submodule update');
+            // Explicit: status.showUntrackedFiles=no must not hide a file that `git add -A` would commit.
+            if ($this->git('status', '--porcelain', '--untracked-files=normal') !== '') {
+                throw new GeneratorException('the working tree is not clean; to reset it: git restore --staged --worktree . && git submodule update; remove or ignore untracked files');
             }
             $to = $this->updateCloudapi();
 
-            [$code, $output] = $this->script($this->harvest, [0, 2]);
+            [$code, $output] = $this->script($this->harvest);
+            if ($code !== 0 && $code !== 2) {
+                $failures = Release::failures($output);
+
+                throw self::failed($this->harvest, $code);
+            }
             if ($code === 2) {
-                $attention = Release::attention($output) ?: ['harvest exited 2 without a MISSING or STALE line, see its output'];
+                $attention = Release::attention($output)
+                    ?: throw new GeneratorException('composer harvest exited 2 without a MISSING or STALE line');
                 self::put("{$out}/attention.md", implode("\n", $attention) . "\n");
             }
-            $this->script($this->generate, [0]);
+            [$code] = $this->script($this->generate);
+            if ($code !== 0) {
+                throw self::failed($this->generate, $code);
+            }
             $this->git('add', '-A');
 
             if ($this->unchanged($tag, 'src', 'generated', 'composer.json')) {
@@ -150,7 +165,15 @@ final class ReleasePrepare
 
             return ['release' => true, 'version' => $version, 'attention' => $attention !== []];
         } catch (\Throwable $e) {
-            self::summary($out, "release.php failed: {$e->getMessage()}\n", $attention);
+            $text = "release.php failed: {$e->getMessage()}\n";
+            if ($failures !== []) {
+                $text .= "\n### Harvest failures\n\n```\n" . implode("\n", $failures) . "\n```\n";
+            }
+            try {
+                self::summary($out, $text, $attention);
+            } catch (GeneratorException $unwritten) {
+                fwrite($this->log, $unwritten->getMessage() . "\n"); // the first error is the one to report
+            }
 
             throw $e;
         }
@@ -158,13 +181,23 @@ final class ReleasePrepare
 
     private function outDir(string $dir): string
     {
+        // Refuse before mkdir: resolve the nearest existing parent, as .github/scripts/consumer.php does.
+        $path = rtrim(str_starts_with($dir, '/') ? $dir : getcwd() . '/' . $dir, '/');
+        $parent = $path;
+        while (!file_exists($parent)) {
+            $parent = dirname($parent);
+        }
+        $rest = substr($path, strlen($parent));
+        if (preg_match('~(^|/)\.\.(/|$)~', $rest) === 1) {
+            throw new GeneratorException("{$dir}: `..` after a directory that does not exist");
+        }
+        if (str_starts_with(realpath($parent) . '/' . ltrim($rest, '/') . '/', "{$this->root}/")) {
+            throw new GeneratorException("{$dir} is inside the repository");
+        }
         if (!is_dir($dir) && !mkdir($dir, 0777, true)) {
             throw new GeneratorException("cannot create {$dir}");
         }
         $out = (string) realpath($dir);
-        if (str_starts_with("{$out}/", "{$this->root}/")) {
-            throw new GeneratorException("{$dir} is inside the repository");
-        }
         foreach (['notes.md', 'attention.md'] as $stale) {
             if (is_file("{$out}/{$stale}")) {
                 unlink("{$out}/{$stale}");
@@ -254,10 +287,10 @@ final class ReleasePrepare
      *
      * @return array{resource, resource, string} process, its output, the dump file
      */
-    private static function startDump(string $dir, string $file): array
+    private function startDump(string $dir, string $file): array
     {
         $log = tmpfile() ?: throw new GeneratorException('cannot create a temporary file');
-        $process = proc_open([PHP_BINARY, dirname(__DIR__) . '/api-dump.php', $dir, $file], [1 => $log, 2 => $log], $pipes);
+        $process = proc_open([...$this->apiDump, $dir, $file], [1 => $log, 2 => $log], $pipes);
 
         return $process !== false ? [$process, $log, $file] : throw new GeneratorException('cannot start api-dump.php');
     }
@@ -269,7 +302,7 @@ final class ReleasePrepare
     private static function dump(array $started): array|string
     {
         [$process, $log, $file] = $started;
-        $code = proc_close($process);
+        $code = self::wait($process);
         /** @var Dump|null $dump */
         $dump = $code === 0 && is_file($file) ? json_decode(self::get($file), true) : null;
         if (is_array($dump) && $dump !== []) {
@@ -326,10 +359,9 @@ final class ReleasePrepare
      * Runs harvest or generate, copying its output to the log line by line.
      *
      * @param list<string> $command
-     * @param list<int> $ok
      * @return array{int, list<string>} exit code and output lines
      */
-    private function script(array $command, array $ok): array
+    private function script(array $command): array
     {
         // One pipe for both streams: no deadlock.
         // @phpstan-ignore argument.type (the stub does not know the 'redirect' descriptor)
@@ -343,12 +375,30 @@ final class ReleasePrepare
             $lines[] = rtrim($line, "\r\n");
         }
         fclose($pipes[1]);
-        $code = proc_close($process);
-        if (!in_array($code, $ok, true)) {
-            throw new GeneratorException(implode(' ', $command) . " exited {$code}");
-        }
 
-        return [$code, $lines];
+        return [self::wait($process), $lines];
+    }
+
+    /** @param list<string> $command */
+    private static function failed(array $command, int $code, string $errors = ''): GeneratorException
+    {
+        return new GeneratorException(implode(' ', $command) . " exited {$code}" . ($errors === '' ? '' : "\n{$errors}"));
+    }
+
+    /**
+     * proc_close() alone cannot tell a child killed by signal 2 from one that exited with 2.
+     *
+     * @param resource $process
+     * @return int the exit code; 128 + the signal for a killed child, as a shell reports it
+     */
+    private static function wait(mixed $process): int
+    {
+        while (($status = proc_get_status($process))['running']) {
+            usleep(10_000);
+        }
+        proc_close($process);
+
+        return $status['signaled'] ? 128 + $status['termsig'] : $status['exitcode'];
     }
 
     private function git(string ...$args): string
@@ -370,11 +420,11 @@ final class ReleasePrepare
             throw new GeneratorException('cannot start ' . $command[0]);
         }
         $out = (string) stream_get_contents($pipes[1]);
-        $code = proc_close($process);
+        $code = self::wait($process);
         if (!in_array($code, $ok, true)) {
             rewind($errors);
 
-            throw new GeneratorException(implode(' ', $command) . " exited {$code}\n" . stream_get_contents($errors));
+            throw self::failed($command, $code, (string) stream_get_contents($errors));
         }
 
         return [$code, $out];

@@ -9,6 +9,7 @@ use YcSdk\Codegen\Release;
 use YcSdk\Codegen\ReleasePrepare;
 
 ini_set('memory_limit', '2G'); // two API dumps of the whole SDK
+ini_set('display_errors', 'stderr'); // stdout goes to $GITHUB_OUTPUT
 $root = dirname(__DIR__, 2);
 require $root . '/vendor/autoload.php';
 

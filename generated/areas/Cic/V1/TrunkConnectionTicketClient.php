@@ -28,6 +28,19 @@ class TrunkConnectionTicketClient
         \YcSdk\Cic\V1\TrunkConnectionTicketSpec::class => ['yandex.cloud.cic.v1.TrunkConnectionTicketSpec', [
             ['capacity', 'getCapacity', true, false],
             ['point_of_presence_id', 'getPointOfPresenceId', true, false],
+            ['single_port_direct_joint', 'getSinglePortDirectJoint', false, true],
+            ['lag_direct_joint', 'getLagDirectJoint', false, true],
+            ['partner_joint', 'getPartnerJoint', false, true],
+        ]],
+        \YcSdk\Cic\V1\TrunkConnectionTicketSpec\LagDirectJoint::class => ['yandex.cloud.cic.v1.TrunkConnectionTicketSpec.LagDirectJoint', [
+            ['transceiver_type', 'getTransceiverType', true, false],
+            ['lag_allocation_settings', 'getLagAllocationSettings', true, false],
+        ]],
+        \YcSdk\Cic\V1\TrunkConnectionTicketSpec\PartnerJoint::class => ['yandex.cloud.cic.v1.TrunkConnectionTicketSpec.PartnerJoint', [
+            ['partner_id', 'getPartnerId', true, false],
+        ]],
+        \YcSdk\Cic\V1\TrunkConnectionTicketSpec\SinglePortDirectJoint::class => ['yandex.cloud.cic.v1.TrunkConnectionTicketSpec.SinglePortDirectJoint', [
+            ['transceiver_type', 'getTransceiverType', true, false],
         ]],
     ];
 

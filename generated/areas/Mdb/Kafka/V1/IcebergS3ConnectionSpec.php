@@ -29,6 +29,8 @@ class IcebergS3ConnectionSpec extends \Google\Protobuf\Internal\Message
      *
      *     @type \YcSdk\Mdb\Kafka\V1\ExternalIcebergS3StorageSpec $external_s3
      *           Configuration for connection to S3 storage.
+     *     @type \YcSdk\Mdb\Kafka\V1\YandexObjectStorageIcebergStorageSpec $yandex_object_storage
+     *           Configuration for connection to YC Object Storage.
      * }
      */
     public function __construct($data = null)
@@ -63,6 +65,36 @@ class IcebergS3ConnectionSpec extends \Google\Protobuf\Internal\Message
     public function setExternalS3(\YcSdk\Mdb\Kafka\V1\ExternalIcebergS3StorageSpec|null $var)
     {
         $this->writeOneof(1, $var);
+
+        return $this;
+    }
+
+    /**
+     * Configuration for connection to YC Object Storage.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.mdb.kafka.v1.YandexObjectStorageIcebergStorageSpec yandex_object_storage = 2 [json_name = "yandexObjectStorage"];</code>
+     * @return \YcSdk\Mdb\Kafka\V1\YandexObjectStorageIcebergStorageSpec|null
+     */
+    public function getYandexObjectStorage()
+    {
+        return $this->readOneof(2);
+    }
+
+    public function hasYandexObjectStorage()
+    {
+        return $this->hasOneof(2);
+    }
+
+    /**
+     * Configuration for connection to YC Object Storage.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.mdb.kafka.v1.YandexObjectStorageIcebergStorageSpec yandex_object_storage = 2 [json_name = "yandexObjectStorage"];</code>
+     * @param \YcSdk\Mdb\Kafka\V1\YandexObjectStorageIcebergStorageSpec $var
+     * @return $this
+     */
+    public function setYandexObjectStorage(\YcSdk\Mdb\Kafka\V1\YandexObjectStorageIcebergStorageSpec|null $var)
+    {
+        $this->writeOneof(2, $var);
 
         return $this;
     }

@@ -935,6 +935,7 @@ class ClusterClient
      * @param bool|null $restorePxf Restore PXF settings from original cluster
      * @param bool|null $restoreHba Restore HBA settings from original cluster
      * @param string|null $serviceAccountId Service account that will be used to access a Yandex Cloud resources
+     * @param \YcSdk\Mdb\Greenplum\V1\LoggingConfig|null $logging Logging configuration for the restored cluster.
      * @param string|null $diskEncryptionKeyId ID of the key to encrypt cluster disks.
      * @return \YcSdk\OperationHandle<\YcSdk\Mdb\Greenplum\V1\RestoreClusterMetadata, \YcSdk\Mdb\Greenplum\V1\Cluster>
      */
@@ -963,6 +964,7 @@ class ClusterClient
         ?bool $restorePxf = null,
         ?bool $restoreHba = null,
         ?string $serviceAccountId = null,
+        ?\YcSdk\Mdb\Greenplum\V1\LoggingConfig $logging = null,
         ?string $diskEncryptionKeyId = null,
         ?\YcSdk\CallOptions $options = null,
     ): \YcSdk\OperationHandle {
@@ -1028,6 +1030,9 @@ class ClusterClient
         }
         if ($serviceAccountId !== null) {
             $request->setServiceAccountId($serviceAccountId);
+        }
+        if ($logging !== null) {
+            $request->setLogging($logging);
         }
         if ($diskEncryptionKeyId !== null) {
             $request->setDiskEncryptionKeyIdUnwrapped($diskEncryptionKeyId);

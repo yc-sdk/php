@@ -21,53 +21,101 @@ class CloudServiceType
      */
     const CLOUD_SERVICE_YANDEX = 1;
     /**
+     * Public Yandex Cloud IP ranges.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_ALL_PUBLIC = 2;</code>
      */
     const CLOUD_SERVICE_ALL_PUBLIC = 2;
     /**
+     * Yandex Object Storage endpoints.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_S3 = 3;</code>
      */
     const CLOUD_SERVICE_S3 = 3;
     /**
+     * Yandex Cloud machine learning API endpoints.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_ML = 4;</code>
      */
     const CLOUD_SERVICE_ML = 4;
     /**
+     * The Yandex Cloud API gateway.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_APIGW = 5;</code>
      */
     const CLOUD_SERVICE_APIGW = 5;
     /**
+     * Yandex Container Registry endpoints.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_CONTAINER_REGISTRY = 6;</code>
      */
     const CLOUD_SERVICE_CONTAINER_REGISTRY = 6;
     /**
+     * The Yandex Cloud management console.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_CONSOLE = 7;</code>
      */
     const CLOUD_SERVICE_CONSOLE = 7;
     /**
+     * Yandex Monitoring endpoints.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_MONITORING = 8;</code>
      */
     const CLOUD_SERVICE_MONITORING = 8;
     /**
+     * The YandexGPT text generation API.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_YANDEX_GPT = 9;</code>
      */
     const CLOUD_SERVICE_YANDEX_GPT = 9;
     /**
+     * All service API endpoints available over the public connection.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICES_ALL_API_ENDPOINT = 10;</code>
      */
     const CLOUD_SERVICES_ALL_API_ENDPOINT = 10;
     /**
+     * Yandex Message Queue endpoints.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_YMQ = 11;</code>
      */
     const CLOUD_SERVICE_YMQ = 11;
     /**
+     * Yandex SpeechSense endpoints.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_SPEECH_SENSE = 12;</code>
      */
     const CLOUD_SERVICE_SPEECH_SENSE = 12;
     /**
+     * The AI Studio assistant API.
+     *
      * Generated from protobuf enum <code>CLOUD_SERVICE_AI_ASSISTANT = 13;</code>
      */
     const CLOUD_SERVICE_AI_ASSISTANT = 13;
+    /**
+     * Public Yandex BareMetal networks.
+     *
+     * Generated from protobuf enum <code>CLOUD_SERVICE_BAREMETAL = 14;</code>
+     */
+    const CLOUD_SERVICE_BAREMETAL = 14;
+    /**
+     * Yandex Cloud CDN networks.
+     *
+     * Generated from protobuf enum <code>CLOUD_SERVICE_CDN = 15;</code>
+     */
+    const CLOUD_SERVICE_CDN = 15;
+    /**
+     * Yandex Smart Web Security networks.
+     *
+     * Generated from protobuf enum <code>CLOUD_SERVICE_SWS = 16;</code>
+     */
+    const CLOUD_SERVICE_SWS = 16;
+    /**
+     * Cloud Gaming networks.
+     *
+     * Generated from protobuf enum <code>CLOUD_SERVICE_CLOUD_GAMING = 17;</code>
+     */
+    const CLOUD_SERVICE_CLOUD_GAMING = 17;
 
     private static $valueToName = [
         self::CLOUD_SERVICE_TYPE_UNSPECIFIED => 'CLOUD_SERVICE_TYPE_UNSPECIFIED',
@@ -84,6 +132,10 @@ class CloudServiceType
         self::CLOUD_SERVICE_YMQ => 'CLOUD_SERVICE_YMQ',
         self::CLOUD_SERVICE_SPEECH_SENSE => 'CLOUD_SERVICE_SPEECH_SENSE',
         self::CLOUD_SERVICE_AI_ASSISTANT => 'CLOUD_SERVICE_AI_ASSISTANT',
+        self::CLOUD_SERVICE_BAREMETAL => 'CLOUD_SERVICE_BAREMETAL',
+        self::CLOUD_SERVICE_CDN => 'CLOUD_SERVICE_CDN',
+        self::CLOUD_SERVICE_SWS => 'CLOUD_SERVICE_SWS',
+        self::CLOUD_SERVICE_CLOUD_GAMING => 'CLOUD_SERVICE_CLOUD_GAMING',
     ];
 
     public static function name($value)

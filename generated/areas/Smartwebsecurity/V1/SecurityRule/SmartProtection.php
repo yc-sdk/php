@@ -17,13 +17,13 @@ use Google\Protobuf\RepeatedField;
 class SmartProtection extends \Google\Protobuf\Internal\Message
 {
     /**
-     * Mode of protection.
+     * Mode of protection. Supported values: `FULL` (ML and behavioral analysis with SmartCaptcha or other browser checks for suspicious requests) and `API` (the same analysis without SmartCaptcha or JS Challenge). Blocking policies still apply in `API` mode, but requests that would be challenged in `FULL` mode may be allowed.
      *
      * Generated from protobuf field <code>.yandex.cloud.smartwebsecurity.v1.SecurityRule.SmartProtection.Mode mode = 1 [json_name = "mode", (.yandex.cloud.required) = true];</code>
      */
     protected $mode = 0;
     /**
-     * The condition for matching the rule.
+     * Conditions for selecting requests for Smart Protection analysis. If omitted or empty, all requests match. All configured conditions must match (AND); IP ranges in one `ip_ranges_match` check are alternatives (OR). A match does not by itself block requests or send them to SmartCaptcha.
      *
      * Generated from protobuf field <code>.yandex.cloud.smartwebsecurity.v1.Condition condition = 2 [json_name = "condition"];</code>
      */
@@ -36,9 +36,9 @@ class SmartProtection extends \Google\Protobuf\Internal\Message
      *     Optional. Data for populating the Message object.
      *
      *     @type int $mode
-     *           Mode of protection.
+     *           Mode of protection. Supported values: `FULL` (ML and behavioral analysis with SmartCaptcha or other browser checks for suspicious requests) and `API` (the same analysis without SmartCaptcha or JS Challenge). Blocking policies still apply in `API` mode, but requests that would be challenged in `FULL` mode may be allowed.
      *     @type \YcSdk\Smartwebsecurity\V1\Condition $condition
-     *           The condition for matching the rule.
+     *           Conditions for selecting requests for Smart Protection analysis. If omitted or empty, all requests match. All configured conditions must match (AND); IP ranges in one `ip_ranges_match` check are alternatives (OR). A match does not by itself block requests or send them to SmartCaptcha.
      * }
      */
     public function __construct($data = null)
@@ -48,7 +48,7 @@ class SmartProtection extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Mode of protection.
+     * Mode of protection. Supported values: `FULL` (ML and behavioral analysis with SmartCaptcha or other browser checks for suspicious requests) and `API` (the same analysis without SmartCaptcha or JS Challenge). Blocking policies still apply in `API` mode, but requests that would be challenged in `FULL` mode may be allowed.
      *
      * Generated from protobuf field <code>.yandex.cloud.smartwebsecurity.v1.SecurityRule.SmartProtection.Mode mode = 1 [json_name = "mode", (.yandex.cloud.required) = true];</code>
      * @return int one of the values in {@see \YcSdk\Smartwebsecurity\V1\SecurityRule\SmartProtection\Mode}
@@ -59,7 +59,7 @@ class SmartProtection extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * Mode of protection.
+     * Mode of protection. Supported values: `FULL` (ML and behavioral analysis with SmartCaptcha or other browser checks for suspicious requests) and `API` (the same analysis without SmartCaptcha or JS Challenge). Blocking policies still apply in `API` mode, but requests that would be challenged in `FULL` mode may be allowed.
      *
      * Generated from protobuf field <code>.yandex.cloud.smartwebsecurity.v1.SecurityRule.SmartProtection.Mode mode = 1 [json_name = "mode", (.yandex.cloud.required) = true];</code>
      * @param int $var one of the values in {@see \YcSdk\Smartwebsecurity\V1\SecurityRule\SmartProtection\Mode}
@@ -74,7 +74,7 @@ class SmartProtection extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * The condition for matching the rule.
+     * Conditions for selecting requests for Smart Protection analysis. If omitted or empty, all requests match. All configured conditions must match (AND); IP ranges in one `ip_ranges_match` check are alternatives (OR). A match does not by itself block requests or send them to SmartCaptcha.
      *
      * Generated from protobuf field <code>.yandex.cloud.smartwebsecurity.v1.Condition condition = 2 [json_name = "condition"];</code>
      * @return \YcSdk\Smartwebsecurity\V1\Condition|null
@@ -95,7 +95,7 @@ class SmartProtection extends \Google\Protobuf\Internal\Message
     }
 
     /**
-     * The condition for matching the rule.
+     * Conditions for selecting requests for Smart Protection analysis. If omitted or empty, all requests match. All configured conditions must match (AND); IP ranges in one `ip_ranges_match` check are alternatives (OR). A match does not by itself block requests or send them to SmartCaptcha.
      *
      * Generated from protobuf field <code>.yandex.cloud.smartwebsecurity.v1.Condition condition = 2 [json_name = "condition"];</code>
      * @param \YcSdk\Smartwebsecurity\V1\Condition $var

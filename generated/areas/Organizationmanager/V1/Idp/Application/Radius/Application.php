@@ -68,6 +68,12 @@ class Application extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>.google.protobuf.Timestamp updated_at = 8 [json_name = "updatedAt"];</code>
      */
     protected $updated_at = null;
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 9 [json_name = "displayName"];</code>
+     */
+    protected $display_name = '';
 
     /**
      * Constructor.
@@ -93,6 +99,8 @@ class Application extends \Google\Protobuf\Internal\Message
      *           Creation timestamp.
      *     @type \Google\Protobuf\Timestamp $updated_at
      *           Modification timestamp.
+     *     @type string $display_name
+     *           Convenient name of the application.
      * }
      */
     public function __construct($data = null)
@@ -327,6 +335,32 @@ class Application extends \Google\Protobuf\Internal\Message
     public function setUpdatedAt(\Google\Protobuf\Timestamp|null $var)
     {
         $this->updated_at = $var;
+
+        return $this;
+    }
+
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 9 [json_name = "displayName"];</code>
+     * @return string
+     */
+    public function getDisplayName()
+    {
+        return $this->display_name;
+    }
+
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 9 [json_name = "displayName"];</code>
+     * @param string $var
+     * @return $this
+     */
+    public function setDisplayName(string $var)
+    {
+        GPBUtil::checkString($var, true);
+        $this->display_name = $var;
 
         return $this;
     }

@@ -34,6 +34,12 @@ class PrimaryAddressSpec extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>repeated .yandex.cloud.compute.v1.DnsRecordSpec dns_record_specs = 3 [json_name = "dnsRecordSpecs"];</code>
      */
     private $dns_record_specs;
+    /**
+     * IP prefixes to delegate to the instance through this address.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.compute.v1.IpamCidrSpec delegated_prefix_specs = 4 [json_name = "delegatedPrefixSpecs"];</code>
+     */
+    private $delegated_prefix_specs;
 
     /**
      * Constructor.
@@ -49,6 +55,8 @@ class PrimaryAddressSpec extends \Google\Protobuf\Internal\Message
      *           If not specified, then this instance will have no external internet access.
      *     @type \YcSdk\Compute\V1\DnsRecordSpec[] $dns_record_specs
      *           Internal DNS configuration
+     *     @type \YcSdk\Compute\V1\IpamCidrSpec[] $delegated_prefix_specs
+     *           IP prefixes to delegate to the instance through this address.
      * }
      */
     public function __construct($data = null)
@@ -144,6 +152,32 @@ class PrimaryAddressSpec extends \Google\Protobuf\Internal\Message
     {
         $arr = GPBUtil::checkRepeatedField($var, \Google\Protobuf\Internal\GPBType::MESSAGE, \YcSdk\Compute\V1\DnsRecordSpec::class);
         $this->dns_record_specs = $arr;
+
+        return $this;
+    }
+
+    /**
+     * IP prefixes to delegate to the instance through this address.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.compute.v1.IpamCidrSpec delegated_prefix_specs = 4 [json_name = "delegatedPrefixSpecs"];</code>
+     * @return RepeatedField<\YcSdk\Compute\V1\IpamCidrSpec>
+     */
+    public function getDelegatedPrefixSpecs()
+    {
+        return $this->delegated_prefix_specs;
+    }
+
+    /**
+     * IP prefixes to delegate to the instance through this address.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.compute.v1.IpamCidrSpec delegated_prefix_specs = 4 [json_name = "delegatedPrefixSpecs"];</code>
+     * @param \YcSdk\Compute\V1\IpamCidrSpec[] $var
+     * @return $this
+     */
+    public function setDelegatedPrefixSpecs(array|RepeatedField $var)
+    {
+        $arr = GPBUtil::checkRepeatedField($var, \Google\Protobuf\Internal\GPBType::MESSAGE, \YcSdk\Compute\V1\IpamCidrSpec::class);
+        $this->delegated_prefix_specs = $arr;
 
         return $this;
     }

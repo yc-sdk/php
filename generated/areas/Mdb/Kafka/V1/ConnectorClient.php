@@ -15,7 +15,7 @@ class ConnectorClient
         \YcSdk\Mdb\Kafka\V1\ConnectorConfigIcebergSinkSpec::class => ['yandex.cloud.mdb.kafka.v1.ConnectorConfigIcebergSinkSpec', [
             ['control_topic', 'getControlTopic', true, false],
             ['metastore_connection', 'getMetastoreConnection', true, false],
-            ['s3_connection', 'getS3Connection', true, false],
+            ['s3_connection', 'getS3Connection', true, true],
         ]],
         \YcSdk\Mdb\Kafka\V1\ConnectorConfigS3SinkSpec::class => ['yandex.cloud.mdb.kafka.v1.ConnectorConfigS3SinkSpec', [
             ['topics', 'getTopics', true, false],
@@ -37,6 +37,9 @@ class ConnectorClient
             ['cluster_id', 'getClusterId', true, false],
             ['connector_name', 'getConnectorName', true, false],
         ]],
+        \YcSdk\Mdb\Kafka\V1\IcebergS3ConnectionSpec::class => ['yandex.cloud.mdb.kafka.v1.IcebergS3ConnectionSpec', [
+            ['yandex_object_storage', 'getYandexObjectStorage', false, true],
+        ]],
         \YcSdk\Mdb\Kafka\V1\ListConnectorsRequest::class => ['yandex.cloud.mdb.kafka.v1.ListConnectorsRequest', [
             ['cluster_id', 'getClusterId', true, false],
         ]],
@@ -48,10 +51,19 @@ class ConnectorClient
             ['cluster_id', 'getClusterId', true, false],
             ['connector_name', 'getConnectorName', true, false],
         ]],
+        \YcSdk\Mdb\Kafka\V1\UpdateConnectorConfigIcebergSinkSpec::class => ['yandex.cloud.mdb.kafka.v1.UpdateConnectorConfigIcebergSinkSpec', [
+            ['s3_connection', 'getS3Connection', false, true],
+        ]],
         \YcSdk\Mdb\Kafka\V1\UpdateConnectorRequest::class => ['yandex.cloud.mdb.kafka.v1.UpdateConnectorRequest', [
             ['cluster_id', 'getClusterId', true, false],
             ['connector_name', 'getConnectorName', true, false],
-            ['connector_spec', 'getConnectorSpec', true, false],
+            ['connector_spec', 'getConnectorSpec', true, true],
+        ]],
+        \YcSdk\Mdb\Kafka\V1\UpdateConnectorSpec::class => ['yandex.cloud.mdb.kafka.v1.UpdateConnectorSpec', [
+            ['connector_config_iceberg_sink', 'getConnectorConfigIcebergSink', false, true],
+        ]],
+        \YcSdk\Mdb\Kafka\V1\YandexObjectStorageIcebergStorageSpec::class => ['yandex.cloud.mdb.kafka.v1.YandexObjectStorageIcebergStorageSpec', [
+            ['bucket', 'getBucket', true, false],
         ]],
     ];
 

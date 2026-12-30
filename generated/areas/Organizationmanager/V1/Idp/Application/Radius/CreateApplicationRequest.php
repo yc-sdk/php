@@ -40,6 +40,12 @@ class CreateApplicationRequest extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>map<string, string> labels = 4 [json_name = "labels", (.yandex.cloud.pattern) = "[-_0-9a-z]*", (.yandex.cloud.size) = "<=64", (.yandex.cloud.length) = "<=63", (.yandex.cloud.map_key) = {</code>
      */
     private $labels;
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 5 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     */
+    protected $display_name = '';
 
     /**
      * Constructor.
@@ -55,6 +61,8 @@ class CreateApplicationRequest extends \Google\Protobuf\Internal\Message
      *           Description of the RADIUS application.
      *     @type array|\Google\Protobuf\Internal\MapField $labels
      *           Resource labels as `` key:value `` pairs.
+     *     @type string $display_name
+     *           Convenient name of the application.
      * }
      */
     public function __construct($data = null)
@@ -163,6 +171,32 @@ class CreateApplicationRequest extends \Google\Protobuf\Internal\Message
     {
         $arr = GPBUtil::checkMapField($var, \Google\Protobuf\Internal\GPBType::STRING, \Google\Protobuf\Internal\GPBType::STRING);
         $this->labels = $arr;
+
+        return $this;
+    }
+
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 5 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     * @return string
+     */
+    public function getDisplayName()
+    {
+        return $this->display_name;
+    }
+
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 5 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     * @param string $var
+     * @return $this
+     */
+    public function setDisplayName(string $var)
+    {
+        GPBUtil::checkString($var, true);
+        $this->display_name = $var;
 
         return $this;
     }

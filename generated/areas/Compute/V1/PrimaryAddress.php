@@ -32,6 +32,12 @@ class PrimaryAddress extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>repeated .yandex.cloud.compute.v1.DnsRecord dns_records = 3 [json_name = "dnsRecords"];</code>
      */
     private $dns_records;
+    /**
+     * IP prefixes delegated to the instance through this address.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.compute.v1.IpamCidr delegated_prefixes = 4 [json_name = "delegatedPrefixes"];</code>
+     */
+    private $delegated_prefixes;
 
     /**
      * Constructor.
@@ -45,6 +51,8 @@ class PrimaryAddress extends \Google\Protobuf\Internal\Message
      *           One-to-one NAT configuration. If missing, NAT has not been set up.
      *     @type \YcSdk\Compute\V1\DnsRecord[] $dns_records
      *           Internal DNS configuration
+     *     @type \YcSdk\Compute\V1\IpamCidr[] $delegated_prefixes
+     *           IP prefixes delegated to the instance through this address.
      * }
      */
     public function __construct($data = null)
@@ -136,6 +144,32 @@ class PrimaryAddress extends \Google\Protobuf\Internal\Message
     {
         $arr = GPBUtil::checkRepeatedField($var, \Google\Protobuf\Internal\GPBType::MESSAGE, \YcSdk\Compute\V1\DnsRecord::class);
         $this->dns_records = $arr;
+
+        return $this;
+    }
+
+    /**
+     * IP prefixes delegated to the instance through this address.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.compute.v1.IpamCidr delegated_prefixes = 4 [json_name = "delegatedPrefixes"];</code>
+     * @return RepeatedField<\YcSdk\Compute\V1\IpamCidr>
+     */
+    public function getDelegatedPrefixes()
+    {
+        return $this->delegated_prefixes;
+    }
+
+    /**
+     * IP prefixes delegated to the instance through this address.
+     *
+     * Generated from protobuf field <code>repeated .yandex.cloud.compute.v1.IpamCidr delegated_prefixes = 4 [json_name = "delegatedPrefixes"];</code>
+     * @param \YcSdk\Compute\V1\IpamCidr[] $var
+     * @return $this
+     */
+    public function setDelegatedPrefixes(array|RepeatedField $var)
+    {
+        $arr = GPBUtil::checkRepeatedField($var, \Google\Protobuf\Internal\GPBType::MESSAGE, \YcSdk\Compute\V1\IpamCidr::class);
+        $this->delegated_prefixes = $arr;
 
         return $this;
     }

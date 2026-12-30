@@ -24,7 +24,7 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
     protected $application_id = '';
     /**
      * Field mask that specifies which fields of the application are going to be updated.
-     * The public API supports name, description and labels.
+     * Supported fields are name, description, labels and display_name.
      *
      * Generated from protobuf field <code>.google.protobuf.FieldMask update_mask = 2 [json_name = "updateMask"];</code>
      */
@@ -47,6 +47,12 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
      * Generated from protobuf field <code>map<string, string> labels = 5 [json_name = "labels", (.yandex.cloud.pattern) = "[-_0-9a-z]*", (.yandex.cloud.size) = "<=64", (.yandex.cloud.length) = "<=63", (.yandex.cloud.map_key) = {</code>
      */
     private $labels;
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 6 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     */
+    protected $display_name = '';
 
     /**
      * Constructor.
@@ -58,13 +64,15 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
      *           ID of the RADIUS application to update.
      *     @type \Google\Protobuf\FieldMask $update_mask
      *           Field mask that specifies which fields of the application are going to be updated.
-     *           The public API supports name, description and labels.
+     *           Supported fields are name, description, labels and display_name.
      *     @type string $name
      *           New name for the RADIUS application.
      *     @type string $description
      *           New description for the RADIUS application.
      *     @type array|\Google\Protobuf\Internal\MapField $labels
      *           New resource labels as `` key:value `` pairs.
+     *     @type string $display_name
+     *           Convenient name of the application.
      * }
      */
     public function __construct($data = null)
@@ -101,7 +109,7 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
 
     /**
      * Field mask that specifies which fields of the application are going to be updated.
-     * The public API supports name, description and labels.
+     * Supported fields are name, description, labels and display_name.
      *
      * Generated from protobuf field <code>.google.protobuf.FieldMask update_mask = 2 [json_name = "updateMask"];</code>
      * @return \Google\Protobuf\FieldMask|null
@@ -123,7 +131,7 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
 
     /**
      * Field mask that specifies which fields of the application are going to be updated.
-     * The public API supports name, description and labels.
+     * Supported fields are name, description, labels and display_name.
      *
      * Generated from protobuf field <code>.google.protobuf.FieldMask update_mask = 2 [json_name = "updateMask"];</code>
      * @param \Google\Protobuf\FieldMask $var
@@ -210,6 +218,32 @@ class UpdateApplicationRequest extends \Google\Protobuf\Internal\Message
     {
         $arr = GPBUtil::checkMapField($var, \Google\Protobuf\Internal\GPBType::STRING, \Google\Protobuf\Internal\GPBType::STRING);
         $this->labels = $arr;
+
+        return $this;
+    }
+
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 6 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     * @return string
+     */
+    public function getDisplayName()
+    {
+        return $this->display_name;
+    }
+
+    /**
+     * Convenient name of the application.
+     *
+     * Generated from protobuf field <code>string display_name = 6 [json_name = "displayName", (.yandex.cloud.length) = "<=256"];</code>
+     * @param string $var
+     * @return $this
+     */
+    public function setDisplayName(string $var)
+    {
+        GPBUtil::checkString($var, true);
+        $this->display_name = $var;
 
         return $this;
     }

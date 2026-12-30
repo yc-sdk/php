@@ -19,15 +19,15 @@ class Mode
      */
     const MODE_UNSPECIFIED = 0;
     /**
-     * Full protection means that the traffic will be checked based on ML models and behavioral analysis,
-     * with suspicious requests being sent to SmartCaptcha.
+     * Full protection using ML models and behavioral analysis.
+     * Suspicious requests may be sent to SmartCaptcha or other browser checks.
      *
      * Generated from protobuf enum <code>FULL = 1;</code>
      */
     const FULL = 1;
     /**
-     * API protection means checking the traffic based on ML models and behavioral analysis without sending suspicious
-     * requests to SmartCaptcha. The suspicious requests will be blocked.
+     * API protection using ML models and behavioral analysis without SmartCaptcha or JS Challenge.
+     * Blocking policies still apply, but requests that would be challenged in FULL mode may be allowed.
      *
      * Generated from protobuf enum <code>API = 2;</code>
      */

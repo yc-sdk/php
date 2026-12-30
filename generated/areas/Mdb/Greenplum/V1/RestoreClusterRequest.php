@@ -163,6 +163,12 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
      */
     protected $service_account_id = '';
     /**
+     * Logging configuration for the restored cluster.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.mdb.greenplum.v1.LoggingConfig logging = 26 [json_name = "logging"];</code>
+     */
+    protected $logging = null;
+    /**
      * ID of the key to encrypt cluster disks.
      *
      * Generated from protobuf field <code>.google.protobuf.StringValue disk_encryption_key_id = 14 [json_name = "diskEncryptionKeyId", (.yandex.cloud.pattern) = "[a-zA-Z0-9_.-]{0,50}"];</code>
@@ -226,6 +232,8 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
      *           Restore HBA settings from original cluster
      *     @type string $service_account_id
      *           Service account that will be used to access a Yandex Cloud resources
+     *     @type \YcSdk\Mdb\Greenplum\V1\LoggingConfig $logging
+     *           Logging configuration for the restored cluster.
      *     @type \Google\Protobuf\StringValue $disk_encryption_key_id
      *           ID of the key to encrypt cluster disks.
      * }
@@ -923,6 +931,41 @@ class RestoreClusterRequest extends \Google\Protobuf\Internal\Message
     {
         GPBUtil::checkString($var, true);
         $this->service_account_id = $var;
+
+        return $this;
+    }
+
+    /**
+     * Logging configuration for the restored cluster.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.mdb.greenplum.v1.LoggingConfig logging = 26 [json_name = "logging"];</code>
+     * @return \YcSdk\Mdb\Greenplum\V1\LoggingConfig|null
+     */
+    public function getLogging()
+    {
+        return $this->logging;
+    }
+
+    public function hasLogging()
+    {
+        return isset($this->logging);
+    }
+
+    public function clearLogging()
+    {
+        unset($this->logging);
+    }
+
+    /**
+     * Logging configuration for the restored cluster.
+     *
+     * Generated from protobuf field <code>.yandex.cloud.mdb.greenplum.v1.LoggingConfig logging = 26 [json_name = "logging"];</code>
+     * @param \YcSdk\Mdb\Greenplum\V1\LoggingConfig $var
+     * @return $this
+     */
+    public function setLogging(\YcSdk\Mdb\Greenplum\V1\LoggingConfig|null $var)
+    {
+        $this->logging = $var;
 
         return $this;
     }

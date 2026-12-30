@@ -32,6 +32,7 @@ class TalkClient
 
     /**
      * rpc for uploading talk document as single message
+     * This method is available only via gRPC. REST is not supported.
      *
      * @param string|null $talkId talk_id, blank if initial upload request and present on metadata update
      * @param \YcSdk\Speechsense\V1\AudioRequest|null $audio audio payload
@@ -57,6 +58,7 @@ class TalkClient
 
     /**
      * rpc for uploading text talk document
+     * This method is available only via gRPC. REST is not supported.
      *
      * @param string|null $talkId talk_id, blank if initial upload request and present on metadata update
      */

@@ -88,6 +88,7 @@ class CreateClusterRequest extends \Google\Protobuf\Internal\Message
      */
     protected $deletion_protection = false;
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 13 [json_name = "maintenanceWindow", deprecated = true];</code>
@@ -145,6 +146,7 @@ class CreateClusterRequest extends \Google\Protobuf\Internal\Message
      *     @type bool $deletion_protection
      *           Deletion Protection inhibits deletion of the cluster
      *     @type \YcSdk\Mdb\Mongodb\V1\MaintenanceWindow $maintenance_window
+     *           Deprecated. Use maintenance_windows instead.
      *           Maintenance window settings for the cluster.
      *     @type \Google\Protobuf\StringValue $disk_encryption_key_id
      *           ID of the key to encrypt cluster disks.
@@ -483,6 +485,7 @@ class CreateClusterRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 13 [json_name = "maintenanceWindow", deprecated = true];</code>
@@ -512,6 +515,7 @@ class CreateClusterRequest extends \Google\Protobuf\Internal\Message
     }
 
     /**
+     * Deprecated. Use maintenance_windows instead.
      * Maintenance window settings for the cluster.
      *
      * Generated from protobuf field <code>.yandex.cloud.mdb.mongodb.v1.MaintenanceWindow maintenance_window = 13 [json_name = "maintenanceWindow", deprecated = true];</code>

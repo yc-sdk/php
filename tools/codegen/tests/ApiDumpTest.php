@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YcSdk\Codegen\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use YcSdk\Codegen\ApiDiff;
 use YcSdk\Codegen\ApiDump;
@@ -53,6 +54,33 @@ final class ApiDumpTest extends TestCase
         self::assertSame('$this', ApiDump::docType('/** @return $this */', '@return'));
     }
 
+    #[TestWith(['@return callable(): string', 'callable():string'])]
+    #[TestWith(['@return list<string> | null The names.', 'list<string>|null'])]
+    #[TestWith(['@return A & B', 'A&B'])]
+    #[TestWith(['@return callable() : A|B the result', 'callable():A|B'])]
+    #[TestWith(['@return list<string> Names | ids.', 'list<string>'])]
+    #[TestWith(['@param \Closure(int): ApiException $x', '\Closure(int):ApiException'])]
+    #[TestWith(['@param string &$x', 'string'])]
+    #[TestWith(['@param string ...$x', 'string'])]
+    #[TestWith(['@param A | B &...$x Both.', 'A|B'])]
+    public function testDocTypeWithSpaces(string $line, string $type): void
+    {
+        $tag = str_starts_with($line, '@param') ? '@param' : '@return';
+
+        self::assertSame($type, ApiDump::docType("/** {$line} */", $tag, $tag === '@param' ? 'x' : null));
+    }
+
+    public function testRootsAreThoseOfComposer(): void
+    {
+        /** @var array{autoload: array{'psr-4': array<string, list<string>>}} $composer */
+        $composer = json_decode((string) file_get_contents(self::ROOT . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(
+            array_map(static fn(string $root): string => rtrim($root, '/'), $composer['autoload']['psr-4']['YcSdk\\']),
+            ApiDump::ROOTS,
+        );
+    }
+
     public function testField(): void
     {
         $line = static fn(string $field): string => "/**\n * Generated from protobuf field <code>{$field}</code>\n */";
@@ -68,7 +96,7 @@ final class ApiDumpTest extends TestCase
         $ns = 'YcSdk\ApiSample\\';
 
         self::assertSame(
-            [$ns . 'Client', $ns . 'Color', $ns . 'Contract', $ns . 'Failure', $ns . 'Message'],
+            [$ns . 'Client', $ns . 'Color', $ns . 'Contract', $ns . 'Failure', $ns . 'Message', $ns . 'Mode'],
             array_keys($dump),
         );
 
@@ -99,6 +127,8 @@ final class ApiDumpTest extends TestCase
 
         self::assertSame('enum', $dump[$ns . 'Color']['kind']);
         self::assertSame(['Green' => '"green"', 'Red' => '"red"'], $dump[$ns . 'Color']['constants']);
+
+        self::assertSame(['A' => '"case"', 'B' => '"case"', 'DEF' => '"B"'], $dump[$ns . 'Mode']['constants']);
 
         self::assertContains('RuntimeException', $dump[$ns . 'Failure']['parents']);
         self::assertSame([], $dump[$ns . 'Failure']['methods']);

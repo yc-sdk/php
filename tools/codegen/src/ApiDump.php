@@ -65,7 +65,10 @@ final class ApiDump
         return $dump;
     }
 
-    /** The type of the first `$tag` of a docblock as written, for `@param` the one of `$param`. */
+    /**
+     * The type of the first `$tag` of a docblock as written, but without the spaces around its top-level
+     * `:`, `|` and `&`; for `@param` the one of `$param`.
+     */
     public static function docType(string $docblock, string $tag, ?string $param = null): ?string
     {
         // A tag's text ends where the next line starts with a tag.
@@ -75,17 +78,26 @@ final class ApiDump
             }
             $text = trim((string) preg_replace('/\s*\n\s*/', ' ', $match[1]));
             $depth = 0;
+            $type = '';
             for ($end = 0, $length = strlen($text); $end < $length; ++$end) {
                 $depth += match ($text[$end]) {
                     '<', '(', '{', '[' => 1,
                     '>', ')', '}', ']' => -1,
                     default => 0,
                 };
-                if ($depth < 0 || ($depth === 0 && ctype_space($text[$end]))) {
+                if ($depth === 0 && ctype_space($text[$end])) {
+                    // The type goes on around `:`, `|` and `&`; `&$x` and `&...$x` are a by-reference parameter.
+                    if (!str_ends_with($type, ':') && !str_ends_with($type, '|') && !str_ends_with($type, '&')
+                        && preg_match('/\G\s*(?:[:|]|&(?!\$|\.\.\.))/', $text, offset: $end) !== 1) {
+                        break;
+                    }
+                    continue; // dropped, so that `A | B` and `A|B` compare equal
+                }
+                if ($depth < 0) {
                     break;
                 }
+                $type .= $text[$end];
             }
-            $type = substr($text, 0, $end);
             if ($param !== null && preg_match('/^\s*&?(\.\.\.)?\$' . preg_quote($param, '/') . '(?!\w)/', substr($text, $end)) !== 1) {
                 continue;
             }
@@ -157,8 +169,11 @@ final class ApiDump
         foreach ($class->getReflectionConstants() as $constant) {
             if ($public($constant)) {
                 $value = $constant->getValue();
-                if ($value instanceof \UnitEnum && $constant->getDeclaringClass()->isEnum()) {
-                    $value = $value instanceof \BackedEnum ? $value->value : 'case';
+                if ($value instanceof \BackedEnum) {
+                    $value = $value->value;
+                } elseif ($value instanceof \UnitEnum) {
+                    // A constant that aliases a case is told apart by the name of the case.
+                    $value = $constant->isEnumCase() ? 'case' : $value->name;
                 }
                 $constants[$constant->getName()] = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             }

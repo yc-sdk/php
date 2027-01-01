@@ -15,6 +15,9 @@ use YcSdk\Sdk;
  * In probe mode (used by the default chain) the very first request gets a 1 s timeout and no retries on a network
  * error: off-cloud the metadata address usually drops packets, and 5 attempts would cost ~11.5 s on every call.
  * Once the service has answered at all, requests are retried as usual.
+ *
+ * The token stays in memory and never goes to the shared cache of the Sdk: the URL is the same on every VM, so it does
+ * not tell whose token it is.
  */
 final class MetadataService implements CredentialsProvider, Bindable
 {
@@ -32,7 +35,7 @@ final class MetadataService implements CredentialsProvider, Bindable
     public function __construct(?string $url = null, ?Sdk $sdk = null, private readonly bool $probe = false)
     {
         $this->url = $url ?? self::DEFAULT_URL;
-        $this->cache = new TokenCache($this->url, $sdk?->cache(), $sdk?->logger() ?? new NullLogger());
+        $this->cache = new TokenCache($this->url, null, $sdk?->logger() ?? new NullLogger());
     }
 
     public function bind(Sdk $sdk): CredentialsProvider

@@ -19,6 +19,8 @@ final class ServiceAccountKey implements CredentialsProvider, Bindable
         private readonly string $serviceAccountId,
         #[\SensitiveParameter]
         private readonly \OpenSSLAsymmetricKey $key,
+        #[\SensitiveParameter]
+        private readonly string $keyHash,
         private readonly ?Sdk $sdk = null,
         private readonly ?TokenCache $cache = null,
     ) {}
@@ -44,16 +46,21 @@ final class ServiceAccountKey implements CredentialsProvider, Bindable
         if ($key === false) {
             throw new CredentialsException('Service account private key cannot be parsed');
         }
-        if ((openssl_pkey_get_details($key)['type'] ?? null) !== OPENSSL_KEYTYPE_RSA) {
+        $details = openssl_pkey_get_details($key);
+        if ($details === false || $details['type'] !== OPENSSL_KEYTYPE_RSA) {
             throw new CredentialsException('Service account private key is not an RSA key');
         }
 
-        return new self($id, $sa, $key);
+        // All numbers of the key, not the PEM text (its formatting varies) and not only n and e (they are public).
+        return new self($id, $sa, $key, hash('sha256', serialize($details['rsa'])));
     }
 
     public function bind(Sdk $sdk): CredentialsProvider
     {
-        return new self($this->keyId, $this->serviceAccountId, $this->key, $sdk, new TokenCache($this->keyId, $sdk->cache(), $sdk->logger()));
+        // The key id is not a secret: with it alone, anyone's key with this id would get the owner's token from a shared cache.
+        $source = serialize([$this->keyId, $this->serviceAccountId, $this->keyHash]);
+
+        return new self($this->keyId, $this->serviceAccountId, $this->key, $this->keyHash, $sdk, new TokenCache($source, $sdk->cache(), $sdk->logger()));
     }
 
     public function getToken(): string

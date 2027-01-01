@@ -26,7 +26,7 @@ final class TokenCacheTest extends TestCase
             public int $n = 0;
         };
 
-        return [new TokenCache('kid1', $cache, $this->log), static function () use ($counter, $expiresIn): array {
+        return [new TokenCache('source', $cache, $this->log), static function () use ($counter, $expiresIn): array {
             $counter->n++;
 
             return ['tok-secret', time() + $expiresIn];
@@ -51,7 +51,7 @@ final class TokenCacheTest extends TestCase
     public function testRefreshFailureKeepsLiveToken(): void
     {
         $calls = 0;
-        $c = new TokenCache('kid1', null, $this->log);
+        $c = new TokenCache('source', null, $this->log);
         $f = static function () use (&$calls): array {
             if (++$calls > 1) {
                 throw new \RuntimeException('boom');
@@ -67,7 +67,7 @@ final class TokenCacheTest extends TestCase
     public function testRefreshFailureExpired(): void
     {
         $calls = 0;
-        $c = new TokenCache('kid1', null, $this->log);
+        $c = new TokenCache('source', null, $this->log);
         $boom = new \RuntimeException('boom');
         $f = static function () use (&$calls, $boom): array {
             if (++$calls > 1) {
@@ -89,11 +89,11 @@ final class TokenCacheTest extends TestCase
     {
         $cache = new ArrayCache();
         [$c1, $f, $n] = $this->make(3600, $cache);
-        $c2 = new TokenCache('kid1', $cache, $this->log);
+        $c2 = new TokenCache('source', $cache, $this->log);
         $c1->token($f);
         self::assertSame('tok-secret', $c2->token($f));
         self::assertSame(1, $n->n);
-        $key = 'yc_sdk.token.' . substr(hash('sha256', 'kid1'), 0, 32);
+        $key = 'yc_sdk.token.' . substr(hash('sha256', 'source'), 0, 32);
         self::assertMatchesRegularExpression('/^[A-Za-z0-9_.]{1,64}$/D', $key, 'PSR-16 guaranteed key alphabet and length');
         self::assertArrayHasKey($key, $cache->data);
         self::assertEqualsWithDelta(3300, $cache->ttl[$key], 1);
@@ -105,7 +105,7 @@ final class TokenCacheTest extends TestCase
     {
         foreach ([false, 'x', ['token' => 1]] as $garbage) {
             $cache = new ArrayCache();
-            $cache->data['yc_sdk.token.' . substr(hash('sha256', 'kid1'), 0, 32)] = $garbage;
+            $cache->data['yc_sdk.token.' . substr(hash('sha256', 'source'), 0, 32)] = $garbage;
             [$c, $f, $n] = $this->make(3600, $cache);
             self::assertSame('tok-secret', $c->token($f));
             self::assertSame(1, $n->n);

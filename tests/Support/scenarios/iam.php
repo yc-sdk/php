@@ -15,7 +15,7 @@ return [
             return;
         }
         $response = (new CreateIamTokenResponse())
-            ->setIamToken('t')
+            ->setIamToken($call->metadata()['x-token'][0] ?? 't')
             ->setExpiresAt((new Timestamp())->setSeconds(time() + (int) ($call->metadata()['x-expires-in'][0] ?? 3600)));
         $call->write($response->serializeToString());
         $call->finish();

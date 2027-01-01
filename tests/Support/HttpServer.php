@@ -49,6 +49,12 @@ final class HttpServer
         return $self;
     }
 
+    /** @param array<string, mixed> $config replaces the router config of the running server */
+    public function configure(array $config): void
+    {
+        file_put_contents("{$this->dir}/config.json", json_encode($config, JSON_THROW_ON_ERROR));
+    }
+
     public function url(string $path): string
     {
         return "http://127.0.0.1:{$this->port}$path";
